@@ -1,0 +1,9 @@
+# IntelliJ settings
+.idea/
+*.iml
+
+# Compiled Java files
+out/
+
+# Temporary files
+*.tmp
