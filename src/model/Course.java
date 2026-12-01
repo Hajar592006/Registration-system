@@ -43,10 +43,7 @@ public class Course {
             return code + "|" + title + "|" + creditHours;
         }
 
-        @Override
-        public String toString() {
-            return code + " - " + title + " (" + creditHours + " Cr)";
-        }
+        
 
     }
 
