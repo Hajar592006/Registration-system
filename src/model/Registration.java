@@ -1,4 +1,4 @@
 package model;
 
-public class Registeration {
+public class Registration {
 }
