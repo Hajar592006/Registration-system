@@ -1,5 +1,7 @@
 package manager;
 
+import model.Course;
+
 import java.io.BufferedWriter;
 import java.io.BufferedReader;
 import java.io.FileReader;
@@ -36,7 +38,7 @@ public class CourseManager {
         return true;
     }
     public boolean deleteCourse(String code){
-        boolean removed=courses.removeIf(c->c.getCode().equalsIgnoreCase(code));
+        boolean removed=courses.removeIf(c->c.getClass().equals(code));
         if(removed){
             saveToFile();
         }
@@ -83,7 +85,7 @@ public class CourseManager {
             while((line=reader.readLine())!=null){
                 String[] parts = line.split("\\|");
                 if(parts.length>=3){
-                    courses.add(new Course(parts[0],parts[1],Integer.parseInt(parts[2].term())));
+                    courses.add(new Course());
                 }
             }
         }catch(IOException e){
