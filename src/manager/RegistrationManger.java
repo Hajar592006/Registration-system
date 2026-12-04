@@ -1,4 +1,4 @@
 package manager;
 
-public class RegisterationManger {
+public class RegistrationManger {
 }
