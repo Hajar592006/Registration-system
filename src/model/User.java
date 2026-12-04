@@ -13,12 +13,12 @@ public abstract class User {
     private String password;
     private Role role;
 
-    public User(String userId,String username,String email,String phone,String name,String password,Role role){
+    public User(String userId,String name,String email,String phone,String username,String password,Role role){
         this.userId = userId;
-        this.name = name;
+        this.username = username;
         this.email = email;
         this.phone = phone;
-        this.username = username;
+        this.name = name;
         this.password = password;
         this.role = role;
     }
