@@ -13,7 +13,6 @@ public class Lecturer extends User {
         this.title = title;
     }
 
-    // 3. Getters و Setters
     public String getDepartment() {
         return department;
     }
@@ -36,14 +35,13 @@ public class Lecturer extends User {
     }
 
     public void viewStudentsInSection() {
-        // عرض الطلاب المسجلين في سكشن معين
     }
 
     public void viewEnrollmentCount() {
-        // عرض عدد المسجلين
+
     }
 
     public void viewSchedule() {
-        // عرض الجدول الأسبوعي
+
     }
 }

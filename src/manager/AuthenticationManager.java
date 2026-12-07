@@ -1,5 +1,7 @@
 package manager;
+
 import java.util.List;
+
 import model.User;
 import enums.Role;
 import enums.Permission;
@@ -12,6 +14,7 @@ public class AuthenticationManager {
         this.users = users;
         this.currentUser = null;
     }
+
     public boolean login(String username, String password) {
         for (User user : users) {
             if (user.getUsername().equals(username)
@@ -23,9 +26,11 @@ public class AuthenticationManager {
         currentUser = null;
         return false;
     }
+
     public void logout() {
         currentUser = null;
     }
+
     public boolean checkRoleAndPermissions(
             Role requiredRole, Permission requiredPermission) {
         if (currentUser == null) {
@@ -37,7 +42,6 @@ public class AuthenticationManager {
                 currentUser.getPermissions().contains(requiredPermission);
         return roleMatches && permissionMatches;
     }
-
 
 
 }

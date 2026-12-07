@@ -1,4 +1,5 @@
 package model;
+
 import enums.RegistrationStatus;
 
 
@@ -13,7 +14,7 @@ public class Registration {
     private LocalDate registrationDate;
     private RegistrationStatus status;
 
-    public Registration(String registrationId,Student student,Section section,String semester){
+    public Registration(String registrationId, Student student, Section section, String semester) {
         this.registrationId = registrationId;
         this.student = student;
         this.section = section;
@@ -22,7 +23,7 @@ public class Registration {
         this.status = RegistrationStatus.REGISTERED;
     }
 
-    public void updateStatus(RegistrationStatus newStatus){
+    public void updateStatus(RegistrationStatus newStatus) {
         this.status = newStatus;
     }
 

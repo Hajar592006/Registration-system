@@ -1,6 +1,8 @@
 package model;
+
 import java.util.ArrayList;
 import java.util.List;
+
 import enums.Role;
 import enums.Permission;
 
@@ -13,7 +15,7 @@ public abstract class User {
     private String password;
     private Role role;
 
-    public User(String userId,String name,String email,String phone,String username,String password,Role role){
+    public User(String userId, String name, String email, String phone, String username, String password, Role role) {
         this.userId = userId;
         this.username = username;
         this.email = email;
@@ -22,6 +24,7 @@ public abstract class User {
         this.password = password;
         this.role = role;
     }
+
     public String getUserId() {
         return userId;
     }
@@ -42,9 +45,14 @@ public abstract class User {
         return username;
     }
 
+    public String getPassword() {
+        return password;
+    }
+
     public Role getRole() {
         return role;
     }
+
     public boolean checkPassword(String password) {
         return this.password.equals(password);
     }
@@ -59,6 +67,7 @@ public abstract class User {
         this.password = password;
 
     }
+
     public List<Permission> getPermissions() {
 
         List<Permission> permissions = new ArrayList<>();
@@ -70,31 +79,23 @@ public abstract class User {
             permissions.add(Permission.MANAGE_SECTIONS);
             permissions.add(Permission.GENERATE_REPORTS);
 
-        }
-
-        else if (role == Role.STUDENT) {
+        } else if (role == Role.STUDENT) {
 
             permissions.add(Permission.REGISTER_FOR_SECTION);
             permissions.add(Permission.WITHDRAW_FROM_SECTION);
             permissions.add(Permission.VIEW_SCHEDULE);
 
-        }
-
-        else if (role == Role.TEACHING_ASSISTANT) {
+        } else if (role == Role.TEACHING_ASSISTANT) {
 
             permissions.add(Permission.VIEW_ASSIGNED_SECTIONS);
             permissions.add(Permission.VIEW_STUDENTS);
             permissions.add(Permission.VIEW_ENROLLMENT);
 
-        }
-
-        else if (role == Role.DOCTOR) {
+        } else if (role == Role.DOCTOR) {
 
             permissions.add(Permission.VIEW_ASSIGNED_COURSES);
 
-        }
-
-        else if (role == Role.LECTURER) {
+        } else if (role == Role.LECTURER) {
 
             permissions.add(Permission.VIEW_ASSIGNED_SECTIONS);
             permissions.add(Permission.VIEW_SCHEDULE);
