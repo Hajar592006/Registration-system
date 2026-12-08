@@ -103,12 +103,12 @@ public class CourseManager {
         return result;
     }
 
-    // Get All Courses
+
     public List<Course> getAllCourses() {
         return courses;
     }
 
-    // Save Courses To File
+
     public void saveToFile() {
 
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(FILE_NAME))) {
@@ -125,7 +125,7 @@ public class CourseManager {
         }
     }
 
-    // Load Courses From File
+
     public void loadFromFile() {
 
         courses.clear();

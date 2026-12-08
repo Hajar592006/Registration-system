@@ -166,6 +166,7 @@ public class RegistrationManager {
             return students;
         }
 
+
         for (Registration registration : registrations) {
 
             if (Objects.equals(registration.getSection().getSectionId(), section.getSectionId()) &&
@@ -184,6 +185,7 @@ public class RegistrationManager {
 
         ArrayList<Section> sections = new ArrayList<>();
 
+
         if (student == null) {
             return sections;
         }
@@ -200,6 +202,38 @@ public class RegistrationManager {
 
         return sections;
     }
+
+    public int getAvailableSeats(Section section) {
+
+        if (section == null) {
+            return 0;
+        }
+
+        int availableSeats = section.getCapacity() - getRegisteredStudentCount(section);
+
+        return Math.max(0, availableSeats);
+    }
+
+
+    public int getRegisteredStudentCount(Section section) {
+
+        if (section == null) {
+            return 0;
+        }
+
+        int count = 0;
+
+        for (Registration registration : registrations) {
+
+            if (registration.getSection() != null && registration.getStatus() == RegistrationStatus.REGISTERED && Objects.equals(registration.getSection().getSectionId(), section.getSectionId())) {
+
+                count++;
+            }
+        }
+
+        return count;
+    }
+
 
     public ArrayList<Registration> getAllRegistrations() {
         return registrations;
