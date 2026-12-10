@@ -70,7 +70,7 @@ public class StudentManager {
     public void WriteToFile() {
         try (BufferedWriter write = new BufferedWriter(new FileWriter(FILENAME))) {
             for (Student s : students) {
-                write.write(s.getUserId() + "," + s.getName() + "," + s.getEmail() + "," + s.getPhone() + "," + s.getUsername() + "," + s.getPassword() + "," + s.getRole() + "," + s.getMajor());
+                write.write(s.getUserId() + "|" + s.getName() + "|" + s.getEmail() + "|" + s.getPhone() + "|" + s.getUsername() + "|" + s.getPassword() + "|" + s.getRole() + "|" + s.getMajor());
                 write.newLine();
             }
 
