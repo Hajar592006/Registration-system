@@ -43,5 +43,9 @@ public class AuthenticationManager {
         return roleMatches && permissionMatches;
     }
 
+    public User getCurrentUser() {
+        return currentUser;
+    }
+
 
 }
