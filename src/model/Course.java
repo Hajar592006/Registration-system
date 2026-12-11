@@ -1,5 +1,8 @@
 package model;
 
+import enums.Role;
+import enums.RegistrationStatus;
+
 public class Course {
     private String code;
     private String title;
@@ -9,6 +12,10 @@ public class Course {
         this.code = code;
         this.title = title;
         this.creditHours = creditHours;
+    }
+
+    public Course() {
+
     }
 
     public String getCode() {
@@ -36,8 +43,8 @@ public class Course {
     }
 
     public String toFileRecord() {
-        return code + "||" + title + "||" + creditHours;
+        return code + "|" + title + "|" + creditHours;
     }
+
+
 }
-
-

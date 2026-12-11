@@ -2,8 +2,10 @@
 package manager;
 
 import model.Section;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class SectionManager {
 
@@ -15,7 +17,8 @@ public class SectionManager {
 
     public boolean addSection(Section section) {
 
-        if (section == null || findSectionById(section.getSectionId()) != null) {
+        if (section == null || section.getSectionId() == null || section.getSectionId().isBlank() || findSectionById(section.getSectionId()) != null) {
+
             return false;
         }
 
@@ -25,13 +28,19 @@ public class SectionManager {
 
     public boolean updateSection(String id, Section updatedSection) {
 
-        if (id == null || updatedSection == null) {
+        if (id == null || updatedSection == null || updatedSection.getSectionId() == null || updatedSection.getSectionId().isBlank()) {
             return false;
         }
 
         for (int i = 0; i < sections.size(); i++) {
 
             if (sections.get(i).getSectionId().equals(id)) {
+
+                Section existingSection = findSectionById(updatedSection.getSectionId());
+
+                if (existingSection != null && !Objects.equals(existingSection.getSectionId(), id)) {
+                    return false;
+                }
 
                 sections.set(i, updatedSection);
                 return true;
@@ -70,6 +79,6 @@ public class SectionManager {
     }
 
     public List<Section> getAllSections() {
-        return sections;
+        return new ArrayList<>(sections);
     }
 }

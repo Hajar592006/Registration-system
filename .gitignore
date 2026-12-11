@@ -7,3 +7,10 @@ out/
 
 # Temporary files
 *.tmp
+Admins.txt
+Lecturers.txt
+students.txt
+Students.txt
+Courses.txt
+Sections.txt
+Registrations.txt

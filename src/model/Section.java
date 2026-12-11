@@ -27,19 +27,59 @@ public class Section {
         this.endTime = endTime;
     }
 
-    public String getSectionId() { return sectionId; }
-    public Course getCourse() { return course; }
-    public Lecturer getLecturer() { return lecturer; }
-    public int getCapacity() { return capacity; }
-    public DayOfWeek getDay() { return day; }
-    public LocalTime getStartTime() { return startTime; }
-    public LocalTime getEndTime() { return endTime; }
+    public String getSectionId() {
+        return sectionId;
+    }
 
-    public void setSectionId(String sectionId) { this.sectionId = sectionId; }
-    public void setCourse(Course course) { this.course = course; }
-    public void setLecturer(Lecturer lecturer) { this.lecturer = lecturer; }
-    public void setCapacity(int capacity) { this.capacity = capacity; }
-    public void setDay(DayOfWeek day) { this.day = day; }
-    public void setStartTime(LocalTime startTime) { this.startTime = startTime; }
-    public void setEndTime(LocalTime endTime) { this.endTime = endTime; }
+    public Course getCourse() {
+        return course;
+    }
+
+    public Lecturer getLecturer() {
+        return lecturer;
+    }
+
+    public int getCapacity() {
+        return capacity;
+    }
+
+    public DayOfWeek getDay() {
+        return day;
+    }
+
+    public LocalTime getStartTime() {
+        return startTime;
+    }
+
+    public LocalTime getEndTime() {
+        return endTime;
+    }
+
+    public void setSectionId(String sectionId) {
+        this.sectionId = sectionId;
+    }
+
+    public void setCourse(Course course) {
+        this.course = course;
+    }
+
+    public void setLecturer(Lecturer lecturer) {
+        this.lecturer = lecturer;
+    }
+
+    public void setCapacity(int capacity) {
+        this.capacity = capacity;
+    }
+
+    public void setDay(DayOfWeek day) {
+        this.day = day;
+    }
+
+    public void setStartTime(LocalTime startTime) {
+        this.startTime = startTime;
+    }
+
+    public void setEndTime(LocalTime endTime) {
+        this.endTime = endTime;
+    }
 }

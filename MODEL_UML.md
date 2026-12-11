@@ -35,12 +35,19 @@ classDiagram
     }
 
     class Lecturer {
+        <<abstract>>
         -String department
         -String title
         +viewAssignedSections()
         +viewStudentsInSection()
         +viewEnrollmentCount()
         +viewSchedule()
+    }
+
+    class TeachingAssistant {
+    }
+
+    class Doctor {
     }
 
     class Course {
@@ -55,17 +62,12 @@ classDiagram
         -Course course
         -Lecturer lecturer
         -int capacity
-        -List~TimeSlot~ timeSlots
-        +isFull()
-        +getAvailableSeats()
-        +conflictsWith()
-    }
-
-    class TimeSlot {
         -DayOfWeek day
         -LocalTime startTime
         -LocalTime endTime
-        +overlaps(TimeSlot)
+        +isFull()
+        +getAvailableSeats()
+        +conflictsWith()
     }
 
     class Registration {
@@ -83,6 +85,8 @@ classDiagram
         ADMIN
         STUDENT
         LECTURER
+        TEACHING_ASSISTANT
+        DOCTOR
     }
 
     class RegistrationStatus {
@@ -99,10 +103,11 @@ classDiagram
     User <|-- Student
     User <|-- Admin
     User <|-- Lecturer
+    Lecturer <|-- TeachingAssistant
+    Lecturer <|-- Doctor
 
     Course "1" --> "0..*" Section : has offerings
     Lecturer "1" --> "0..*" Section : teaches
-    Section "1" *-- "1..*" TimeSlot : meeting times
     Student "1" --> "0..*" Registration : enrollments
     Section "1" --> "0..*" Registration : registrations
 
@@ -189,7 +194,6 @@ classDiagram
     ScheduleManager ..> Student : schedules
     ScheduleManager ..> Lecturer : schedules
     ScheduleManager ..> Section : checks
-    ScheduleManager ..> TimeSlot : compares
     AuthenticationManager ..> User : authenticates
     AuthenticationManager ..> Role : checks
     AuthenticationManager ..> Permission : checks
@@ -207,8 +211,6 @@ classDiagram
     User and inherit its shared fields.
 -   **Association (`-->`)**: classes know about/use each other. Example:
     a Section is connected to a Course and Lecturer.
--   **Composition (`*--`)**: the Section is modeled as containing its
-    meeting TimeSlots.
 -   **Dependency (`..>`)**: a Manager uses another class to perform its
     job.
 -   **Multiplicity (`1`, `0..*`, `1..*`)**: number of related objects:
@@ -218,13 +220,15 @@ classDiagram
 
 ## 4. Decisions shown in this UML
 
-This UML reflects the simplified design: 1. A Section can have one or
-more TimeSlots. 2. Registration uses `RegistrationStatus` (`REGISTERED`
-/ `WITHDRAWN`), not a Boolean. 3. Students registered in a Section are
+This UML reflects the simplified design: 1. A Section has one
+meeting time, represented by `day`, `startTime`, and `endTime`. 2.
+Lecturer is an abstract type with two subtypes: `TeachingAssistant`
+and `Doctor`. 3. Registration uses `RegistrationStatus` (`REGISTERED`
+/ `WITHDRAWN`), not a Boolean. 4. Students registered in a Section are
 found through Registration records; they are not duplicated as a
-separate stored list inside Section. 4. Registration is for a Section,
-not only a Course. 5. A Section has one assigned Lecturer in the current
-design.
+separate stored list inside Section. 5. Registration is for a Section,
+not only a Course. 6. A Section has one assigned Lecturer (either a
+TeachingAssistant or Doctor) in the current design.
 
 If the team agrees to change one of these, update both this UML and
 `MODEL_DESIGN_SIMPLE.md` before coding.
