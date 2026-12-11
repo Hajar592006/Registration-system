@@ -8,10 +8,14 @@ import java.util.List;
 
 import manager.AuthenticationManager;
 import manager.StudentManager;
+import manager.SectionManager;
+import manager.RegistrationManager;
+
 import service.UserFileManager;
 
 import model.User;
 import model.Lecturer;
+
 import enums.Role;
 
 public class AdminFrame extends JFrame {
@@ -20,6 +24,9 @@ public class AdminFrame extends JFrame {
     private StudentManager studentManager;
     private UserFileManager userFileManager;
     private List<Lecturer> lecturers;
+
+    private SectionManager sectionManager;
+    private RegistrationManager registrationManager;
 
     private JPanel contentPanel;
 
@@ -32,12 +39,16 @@ public class AdminFrame extends JFrame {
             AuthenticationManager auth,
             StudentManager studentManager,
             UserFileManager userFileManager,
-            List<Lecturer> lecturers) {
+            List<Lecturer> lecturers,
+            SectionManager sectionManager,
+            RegistrationManager registrationManager) {
 
         this.auth = auth;
         this.studentManager = studentManager;
         this.userFileManager = userFileManager;
         this.lecturers = lecturers;
+        this.sectionManager = sectionManager;
+        this.registrationManager = registrationManager;
 
         User currentUser = auth.getCurrentUser();
 
@@ -411,7 +422,9 @@ public class AdminFrame extends JFrame {
                 auth,
                 studentManager,
                 userFileManager,
-                lecturers
+                lecturers,
+                sectionManager,
+                registrationManager
         );
 
         frame.setVisible(true);
@@ -437,7 +450,9 @@ public class AdminFrame extends JFrame {
                     auth,
                     studentManager,
                     userFileManager,
-                    lecturers
+                    lecturers,
+                    sectionManager,
+                    registrationManager
             );
 
             loginFrame.setVisible(true);

@@ -9,10 +9,14 @@ import java.util.List;
 
 import manager.AuthenticationManager;
 import manager.StudentManager;
+import manager.SectionManager;
+import manager.RegistrationManager;
+
 import service.UserFileManager;
 
 import model.User;
 import model.Lecturer;
+
 import enums.Role;
 
 public class LoginFrame extends JFrame {
@@ -26,6 +30,9 @@ public class LoginFrame extends JFrame {
     private UserFileManager userFileManager;
     private List<Lecturer> lecturers;
 
+    private SectionManager sectionManager;
+    private RegistrationManager registrationManager;
+
     private final Color NAVY = new Color(25, 38, 60);
     private final Color BLUE = new Color(55, 105, 180);
     private final Color BACKGROUND = new Color(244, 247, 252);
@@ -35,12 +42,16 @@ public class LoginFrame extends JFrame {
             AuthenticationManager auth,
             StudentManager studentManager,
             UserFileManager userFileManager,
-            List<Lecturer> lecturers) {
+            List<Lecturer> lecturers,
+            SectionManager sectionManager,
+            RegistrationManager registrationManager) {
 
         this.auth = auth;
         this.studentManager = studentManager;
         this.userFileManager = userFileManager;
         this.lecturers = lecturers;
+        this.sectionManager = sectionManager;
+        this.registrationManager = registrationManager;
 
         setTitle("University Registration System");
         setSize(950, 600);
@@ -252,17 +263,36 @@ public class LoginFrame extends JFrame {
                         auth,
                         studentManager,
                         userFileManager,
-                        lecturers
+                        lecturers,
+                        sectionManager,
+                        registrationManager
                 );
 
                 dispose();
                 adminFrame.setVisible(true);
 
+            } else if (currentUser instanceof Lecturer) {
+
+                Lecturer lecturer = (Lecturer) currentUser;
+
+                LecturerFrame lecturerFrame = new LecturerFrame(
+                        auth,
+                        lecturer,
+                        sectionManager,
+                        registrationManager,
+                        studentManager,
+                        userFileManager,
+                        lecturers
+                );
+
+                dispose();
+                lecturerFrame.setVisible(true);
+
             } else {
 
                 JOptionPane.showMessageDialog(
                         this,
-                        "Login successful, but this dashboard is not available here."
+                        "Login successful, but this dashboard is not available yet."
                 );
 
                 auth.logout();
