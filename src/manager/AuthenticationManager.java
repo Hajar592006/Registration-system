@@ -17,8 +17,7 @@ public class AuthenticationManager {
 
     public boolean login(String username, String password) {
         for (User user : users) {
-            if (user.getUsername().equals(username)
-                    && user.checkPassword(password)) {
+            if (user.getUsername().equals(username) && user.checkPassword(password)) {
                 currentUser = user;
                 return true;
             }
@@ -31,20 +30,49 @@ public class AuthenticationManager {
         currentUser = null;
     }
 
-    public boolean checkRoleAndPermissions(
-            Role requiredRole, Permission requiredPermission) {
+    public boolean checkRoleAndPermissions(Role requiredRole, Permission requiredPermission) {
         if (currentUser == null) {
             return false;
         }
-        boolean roleMatches =
-                currentUser.getRole() == requiredRole;
-        boolean permissionMatches =
-                currentUser.getPermissions().contains(requiredPermission);
+        boolean roleMatches = currentUser.getRole() == requiredRole;
+        boolean permissionMatches = currentUser.getPermissions().contains(requiredPermission);
         return roleMatches && permissionMatches;
     }
 
     public User getCurrentUser() {
         return currentUser;
+    }
+
+    public void addUser(User user) {
+        if (user != null) {
+            users.add(user);
+        }
+    }
+
+    public boolean updateUser(String id, User updatedUser) {
+        if (id == null || updatedUser == null) {
+            return false;
+        }
+
+        for (int i = 0; i < users.size(); i++) {
+            if (users.get(i).getUserId().equals(id)) {
+                users.set(i, updatedUser);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public boolean removeUser(String id) {
+        for (int i = 0; i < users.size(); i++) {
+            if (users.get(i).getUserId().equals(id)) {
+                users.remove(i);
+                return true;
+            }
+        }
+
+        return false;
     }
 
 
