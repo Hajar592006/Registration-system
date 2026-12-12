@@ -16,7 +16,7 @@ import java.util.List;
 
 public class CourseFrame extends JFrame {
 
-    // Palette Colors
+    
     private static final Color NAVY = Color.decode("#19263C");
     private static final Color PRIMARY_BLUE = Color.decode("#3769B4");
     private static final Color BG_LIGHT_GRAY = Color.decode("#F4F7FC");
