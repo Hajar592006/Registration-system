@@ -1,15 +1,20 @@
+
 package model;
 
-import enums.Role;
 import enums.RegistrationStatus;
+import enums.Role;
+import manager.RegistrationManager;
 
 public class Student extends User {
+
     private String major;
 
-    public Student(String userId, String name, String email, String phone, String username, String password, Role role, String major) {
+    public Student(String userId, String name, String email,
+                   String phone, String username, String password,
+                   Role role, String major) {
+
         super(userId, name, email, phone, username, password, role);
         this.major = major;
-
     }
 
     public String getMajor() {
@@ -17,24 +22,35 @@ public class Student extends User {
     }
 
     public void setMajor(String major) {
-
         this.major = major;
     }
 
-    public void registerForSection(Section section) {
-        Registration registration = new Registration("000", this, section, "2026");
-        System.out.println("Registration created successfully");
+    // Register for a Section
+    public boolean registerForSection(
+            Section section,
+            RegistrationManager registrationManager) {
 
+        if (section == null || registrationManager == null) {
+            return false;
+        }
+
+        return registrationManager.registerStudent(this, section);
     }
 
+    // Withdraw from a Section
     public void withdrawFromSection(Registration registration) {
-        registration.updateStatus(RegistrationStatus.WITHDRAWN);
-        System.out.println("Withdrawal successful");
 
+        if (registration == null) {
+            return;
+        }
+
+        registration.updateStatus(RegistrationStatus.WITHDRAWN);
+
+        System.out.println("Withdrawal successful");
     }
 
+    // View Weekly Schedule
     public void viewWeeklySchedule() {
         //
     }
-
 }

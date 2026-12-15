@@ -43,6 +43,10 @@ public class Main {
 
         RegistrationManager registrationManager =
                 new RegistrationManager();
+        registrationManager.loadFromFile(
+                studentManager,
+                sectionManager
+        );
 
         List<User> users = new ArrayList<>();
 
@@ -61,7 +65,8 @@ public class Main {
                     userFileManager,
                     lecturers,
                     sectionManager,
-                    registrationManager
+                    registrationManager,
+                    courseManager
             );
 
             frame.setVisible(true);

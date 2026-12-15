@@ -2,7 +2,6 @@ package model;
 
 import enums.RegistrationStatus;
 
-
 import java.time.LocalDate;
 
 public class Registration {
@@ -14,13 +13,20 @@ public class Registration {
     private LocalDate registrationDate;
     private RegistrationStatus status;
 
-    public Registration(String registrationId, Student student, Section section, String semester) {
+    public Registration(
+            String registrationId,
+            Student student,
+            Section section,
+            String semester,
+            LocalDate registrationDate,
+            RegistrationStatus status) {
+
         this.registrationId = registrationId;
         this.student = student;
         this.section = section;
         this.semester = semester;
-        this.registrationDate = LocalDate.now();
-        this.status = RegistrationStatus.REGISTERED;
+        this.registrationDate = registrationDate;
+        this.status = status;
     }
 
     public void updateStatus(RegistrationStatus newStatus) {

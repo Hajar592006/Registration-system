@@ -1,0 +1,3 @@
+S101|Mona|mona@gmail.com|010000000|mona|1234|STUDENT|Computer Science
+S102|Samy|samy@gmail.com|010000002|samy|12345|STUDENT|Computer Science
+S103|Omar|omar@gmail.com|10000000|omar|123456|STUDENT|Information Systems

@@ -1,9 +1,9 @@
-
 package gui;
 
 import manager.AuthenticationManager;
-import manager.SectionManager;
+import manager.CourseManager;
 import manager.RegistrationManager;
+import manager.SectionManager;
 import manager.StudentManager;
 import service.UserFileManager;
 
@@ -11,44 +11,56 @@ import model.Lecturer;
 import model.Section;
 import model.Student;
 
-
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.List;
 
+/** Lecturer dashboard: assigned sections, schedule and registered students. */
 public class LecturerFrame extends JFrame {
 
-    private AuthenticationManager auth;
-    private Lecturer lecturer;
+    private static final String ALL = "All sections";
 
-    private SectionManager sectionManager;
-    private RegistrationManager registrationManager;
-    private StudentManager studentManager;
-    private UserFileManager userFileManager;
-    private List<Lecturer> lecturers;
+    private final AuthenticationManager auth;
+    private final Lecturer lecturer;
+    private final SectionManager sectionManager;
+    private final RegistrationManager registrationManager;
+    private final StudentManager studentManager;
+    private final UserFileManager userFileManager;
+    private final List<Lecturer> lecturers;
+    private final CourseManager courseManager;
 
     private JTable sectionsTable;
     private JTable studentsTable;
-
     private DefaultTableModel sectionsModel;
     private DefaultTableModel studentsModel;
-
     private JLabel sectionsCount;
     private JLabel studentsCount;
+    private JComboBox<String> sectionFilter;
+    private Theme.Tabs tabs;
+    private boolean loading = false;
 
-    private final Color NAVY = new Color(25, 38, 60);
-    private final Color BLUE = new Color(55, 105, 180);
-    private final Color BACKGROUND = new Color(244, 247, 252);
+    /** Legacy constructor (no CourseManager) - kept for compatibility. */
+    public LecturerFrame(AuthenticationManager auth,
+                         Lecturer lecturer,
+                         SectionManager sectionManager,
+                         RegistrationManager registrationManager,
+                         StudentManager studentManager,
+                         UserFileManager userFileManager,
+                         List<Lecturer> lecturers) {
+        this(auth, lecturer, sectionManager, registrationManager, studentManager,
+                userFileManager, lecturers, new CourseManager());
+    }
 
-    public LecturerFrame(
-            AuthenticationManager auth,
-            Lecturer lecturer,
-            SectionManager sectionManager,
-            RegistrationManager registrationManager,
-            StudentManager studentManager,
-            UserFileManager userFileManager,
-            List<Lecturer> lecturers) {
+    public LecturerFrame(AuthenticationManager auth,
+                         Lecturer lecturer,
+                         SectionManager sectionManager,
+                         RegistrationManager registrationManager,
+                         StudentManager studentManager,
+                         UserFileManager userFileManager,
+                         List<Lecturer> lecturers,
+                         CourseManager courseManager) {
 
         this.auth = auth;
         this.lecturer = lecturer;
@@ -57,316 +69,248 @@ public class LecturerFrame extends JFrame {
         this.studentManager = studentManager;
         this.userFileManager = userFileManager;
         this.lecturers = lecturers;
+        this.courseManager = courseManager;
+
+        Theme.install();
 
         setTitle("Lecturer Dashboard");
-        setSize(1050, 680);
+        setSize(1100, 700);
+        setMinimumSize(new Dimension(980, 620));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
-        buildDashboard();
-        loadSections();
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(Theme.BACKGROUND);
+        root.add(buildSidebar(), BorderLayout.WEST);
+        root.add(buildContent(), BorderLayout.CENTER);
+        setContentPane(root);
+
+        Theme.refreshOnFocus(this, this::loadData);
+        loadData();
     }
 
-    private void buildDashboard() {
+    // ===== Sidebar =====
 
-        JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(BACKGROUND);
+    private JPanel buildSidebar() {
 
-        // HEADER
+        JPanel sidebar = Theme.sidebar("UNIVERSITY\nREGISTRATION\nSYSTEM", 230);
 
+        Theme.RoundedButton sections = Theme.sidebar("My Sections & Schedule");
+        Theme.RoundedButton students = Theme.sidebar("Students");
+        Theme.RoundedButton logout = Theme.danger("Logout");
+        logout.setAlignmentX(Component.LEFT_ALIGNMENT);
+        logout.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
+
+        sections.addActionListener(e -> tabs.select("My Sections & Schedule"));
+        students.addActionListener(e -> tabs.select("Students"));
+        logout.addActionListener(e -> logout());
+
+        sidebar.add(sections);
+        sidebar.add(Box.createVerticalStrut(10));
+        sidebar.add(students);
+        sidebar.add(Box.createVerticalGlue());
+        sidebar.add(logout);
+        return sidebar;
+    }
+
+    private void logout() {
+        if (!Dialogs.confirm(this, "Logout", "Are you sure you want to logout?")) {
+            return;
+        }
+        auth.logout();
+        dispose();
+        LoginFrame.showLogin(auth, studentManager, userFileManager, lecturers,
+                sectionManager, registrationManager, courseManager);
+    }
+
+    // ===== Content =====
+
+    private JPanel buildContent() {
+
+        JPanel main = new JPanel(new BorderLayout(0, 18));
+        main.setBackground(Theme.BACKGROUND);
+        main.setBorder(new EmptyBorder(26, 28, 26, 28));
+
+        // Header
         JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(NAVY);
-        header.setBorder(
-                BorderFactory.createEmptyBorder(20, 30, 20, 30)
-        );
+        header.setOpaque(false);
+        header.add(Theme.heading("Welcome, " + lecturer.getName(),
+                "Your sections, schedule and registered students"), BorderLayout.WEST);
+        header.add(Theme.centered(Theme.badge(
+                String.valueOf(lecturer.getRole()).replace('_', ' '), Theme.PRIMARY)),
+                BorderLayout.EAST);
 
-        JLabel title = new JLabel(
-                "Welcome, " + lecturer.getName()
-        );
+        // Info + stat cards
+        sectionsCount = statNumber();
+        studentsCount = statNumber();
 
-        title.setFont(new Font("Arial", Font.BOLD, 25));
-        title.setForeground(Color.WHITE);
+        JPanel cards = new JPanel(new GridLayout(1, 4, 16, 0));
+        cards.setOpaque(false);
+        cards.add(infoCard("Department", lecturer.getDepartment(), Theme.ACCENT_BLUE));
+        cards.add(infoCard("Academic Title", lecturer.getTitle(), Theme.ACCENT_PURPLE));
+        cards.add(statCard("Assigned Sections", sectionsCount, Theme.ACCENT_GREEN));
+        cards.add(statCard("Registered Students", studentsCount, Theme.ACCENT_GOLD));
 
-        JButton logoutButton = new JButton("Logout");
-
-        logoutButton.setBackground(BLUE);
-        logoutButton.setForeground(Color.WHITE);
-        logoutButton.setFocusPainted(false);
-
-        logoutButton.addActionListener(e -> {
-
-            auth.logout();
-            dispose();
-
-            LoginFrame login = new LoginFrame(
-                    auth,
-                    studentManager,
-                    userFileManager,
-                    lecturers,
-                    sectionManager,
-                    registrationManager
-            );
-
-            login.setVisible(true);
-        });
-
-        header.add(title, BorderLayout.WEST);
-        header.add(logoutButton, BorderLayout.EAST);
-
-        // LECTURER INFORMATION
-
-        JPanel infoPanel = new JPanel(new GridLayout(1, 2, 15, 0));
-        infoPanel.setBackground(BACKGROUND);
-        infoPanel.setBorder(
-                BorderFactory.createEmptyBorder(20, 25, 15, 25)
-        );
-
-        infoPanel.add(createInfoCard(
-                "Department", lecturer.getDepartment()
-        ));
-
-        infoPanel.add(createInfoCard(
-                "Academic Title", lecturer.getTitle()
-        ));
-
-        // STATISTICS
-
-        JPanel stats = new JPanel(new GridLayout(1, 2, 15, 0));
-        stats.setBackground(BACKGROUND);
-        stats.setBorder(
-                BorderFactory.createEmptyBorder(10, 25, 20, 25)
-        );
-
-        sectionsCount = new JLabel("0", SwingConstants.CENTER);
-        studentsCount = new JLabel("0", SwingConstants.CENTER);
-
-        stats.add(createStatCard(
-                "Assigned Sections", sectionsCount
-        ));
-
-        stats.add(createStatCard(
-                "Registered Students", studentsCount
-        ));
-
-        // SECTIONS TABLE
-
-        sectionsModel = new DefaultTableModel(
-                new String[]{
-                        "Section ID",
-                        "Course",
-                        "Course Code",
-                        "Day",
-                        "Start Time",
-                        "End Time",
-                        "Capacity",
-                        "Enrolled"
-                }, 0
-        ) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
+        // Tables
+        sectionsModel = readOnlyModel("Section ID", "Course", "Course Code", "Day",
+                "Start Time", "End Time", "Capacity", "Enrolled");
+        studentsModel = readOnlyModel("Student ID", "Student Name", "Email", "Phone",
+                "Section ID");
 
         sectionsTable = new JTable(sectionsModel);
-        styleTable(sectionsTable);
+        studentsTable = new JTable(studentsModel);
+        Theme.styleTable(sectionsTable);
+        Theme.styleTable(studentsTable);
 
-        // STUDENTS TABLE
+        sectionFilter = Theme.comboBox(new String[]{ALL});
+        sectionFilter.addActionListener(e -> {
+            if (!loading) {
+                loadStudents();
+            }
+        });
 
-        studentsModel = new DefaultTableModel(
-                new String[]{
-                        "Student ID",
-                        "Student Name",
-                        "Email",
-                        "Phone",
-                        "Section ID"
-                }, 0
-        ) {
+        JPanel sectionsCard = Theme.card(new BorderLayout());
+        sectionsCard.add(Theme.scroll(sectionsTable), BorderLayout.CENTER);
+
+        JPanel filterRow = Theme.row(false, Theme.hint("Show students of:"), sectionFilter);
+
+        JPanel studentsCard = Theme.card(new BorderLayout(0, 12));
+        studentsCard.add(filterRow, BorderLayout.NORTH);
+        studentsCard.add(Theme.scroll(studentsTable), BorderLayout.CENTER);
+
+        tabs = new Theme.Tabs();
+        tabs.addTab("My Sections & Schedule", sectionsCard);
+        tabs.addTab("Students", studentsCard);
+
+        JPanel center = new JPanel(new BorderLayout(0, 16));
+        center.setOpaque(false);
+        center.add(cards, BorderLayout.NORTH);
+        center.add(tabs, BorderLayout.CENTER);
+
+        main.add(header, BorderLayout.NORTH);
+        main.add(center, BorderLayout.CENTER);
+        return main;
+    }
+
+    private DefaultTableModel readOnlyModel(String... columns) {
+        return new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
-
-        studentsTable = new JTable(studentsModel);
-        styleTable(studentsTable);
-
-        // TABS
-
-        JTabbedPane tabs = new JTabbedPane();
-
-        tabs.addTab(
-                "My Sections & Schedule",
-                new JScrollPane(sectionsTable)
-        );
-
-        tabs.addTab(
-                "Students",
-                new JScrollPane(studentsTable)
-        );
-
-        JPanel center = new JPanel(new BorderLayout());
-        center.setBackground(BACKGROUND);
-
-        center.add(infoPanel, BorderLayout.NORTH);
-
-        JPanel content = new JPanel(new BorderLayout());
-        content.setBackground(BACKGROUND);
-        content.setBorder(
-                BorderFactory.createEmptyBorder(0, 25, 25, 25)
-        );
-
-        content.add(stats, BorderLayout.NORTH);
-        content.add(tabs, BorderLayout.CENTER);
-
-        center.add(content, BorderLayout.CENTER);
-
-        root.add(header, BorderLayout.NORTH);
-        root.add(center, BorderLayout.CENTER);
-
-        setContentPane(root);
     }
 
-    // INFORMATION CARD
+    private JLabel statNumber() {
+        JLabel l = new JLabel("0");
+        l.setFont(new Font("Arial", Font.BOLD, 26));
+        l.setForeground(Theme.TEXT);
+        return l;
+    }
 
-    private JPanel createInfoCard(String heading, String value) {
+    private JPanel infoCard(String heading, String value, Color accent) {
+        JLabel data = new JLabel(value == null || value.isBlank() ? "Not specified" : value);
+        data.setFont(new Font("Arial", Font.BOLD, 15));
+        data.setForeground(Theme.TEXT);
+        return card(heading, data, accent);
+    }
 
-        JPanel panel = new JPanel(new GridLayout(2, 1));
+    private JPanel statCard(String heading, JLabel number, Color accent) {
+        return card(heading, number, accent);
+    }
 
-        panel.setBackground(Color.WHITE);
-        panel.setBorder(
-                BorderFactory.createEmptyBorder(15, 20, 15, 20)
-        );
+    private JPanel card(String heading, JComponent value, Color accent) {
+        Theme.RoundedPanel card = new Theme.RoundedPanel(16, Theme.WHITE);
+        card.setLayout(new BorderLayout(0, 6));
+        card.setBorder(new EmptyBorder(14, 18, 14, 18));
 
         JLabel label = new JLabel(heading);
-        label.setForeground(Color.GRAY);
+        label.setFont(Theme.FONT_SMALL_BOLD);
+        label.setForeground(accent);
 
-        JLabel data = new JLabel(
-                value == null || value.isBlank()
-                        ? "Not specified" : value
-        );
-
-        data.setFont(new Font("Arial", Font.BOLD, 16));
-
-        panel.add(label);
-        panel.add(data);
-
-        return panel;
+        card.add(label, BorderLayout.NORTH);
+        card.add(value, BorderLayout.CENTER);
+        return card;
     }
 
-    // STATISTICS CARD
+    // ===== Data =====
 
-    private JPanel createStatCard(String heading, JLabel number) {
-
-        JPanel panel = new JPanel(new BorderLayout());
-
-        panel.setBackground(Color.WHITE);
-        panel.setBorder(
-                BorderFactory.createEmptyBorder(15, 20, 15, 20)
-        );
-
-        JLabel label = new JLabel(
-                heading, SwingConstants.CENTER
-        );
-
-        label.setForeground(Color.GRAY);
-
-        number.setFont(new Font("Arial", Font.BOLD, 26));
-        number.setForeground(BLUE);
-
-        panel.add(label, BorderLayout.NORTH);
-        panel.add(number, BorderLayout.CENTER);
-
-        return panel;
+    private boolean isMine(Section section) {
+        return section != null && section.getLecturer() != null
+                && lecturer.getUserId().equals(section.getLecturer().getUserId());
     }
 
-    // TABLE STYLE
+    private void loadData() {
 
-    private void styleTable(JTable table) {
-
-        table.setRowHeight(28);
-        table.setFont(new Font("Arial", Font.PLAIN, 13));
-
-        table.getTableHeader().setBackground(NAVY);
-        table.getTableHeader().setForeground(Color.WHITE);
-
-        table.getTableHeader().setFont(
-                new Font("Arial", Font.BOLD, 12)
-        );
-
-        table.setFillsViewportHeight(true);
-        table.setAutoCreateRowSorter(true);
-    }
-
-    // LOAD LECTURER SECTIONS
-
-    private void loadSections() {
+        loading = true;
+        Object selectedFilter = sectionFilter.getSelectedItem();
 
         sectionsModel.setRowCount(0);
-        studentsModel.setRowCount(0);
+        sectionFilter.removeAllItems();
+        sectionFilter.addItem(ALL);
 
         int sectionTotal = 0;
         int studentTotal = 0;
 
         for (Section section : sectionManager.getAllSections()) {
 
-            if (section == null ||
-                    section.getLecturer() == null) {
+            if (!isMine(section)) {
                 continue;
             }
 
-            if (!lecturer.getUserId().equals(
-                    section.getLecturer().getUserId())) {
-                continue;
-            }
-
+            int enrolled = registrationManager.getRegisteredStudentCount(section);
             sectionTotal++;
-
-            String courseName =
-                    section.getCourse() == null
-                            ? "Unknown"
-                            : section.getCourse().getTitle();
-
-            String courseCode =
-                    section.getCourse() == null
-                            ? "-"
-                            : section.getCourse().getCode();
-
-            int enrolled =
-                    registrationManager.getRegisteredStudentCount(section);
-
             studentTotal += enrolled;
 
             sectionsModel.addRow(new Object[]{
                     section.getSectionId(),
-                    courseName,
-                    courseCode,
-                    section.getDay(),
+                    section.getCourse() == null ? "Unknown" : section.getCourse().getTitle(),
+                    section.getCourse() == null ? "-" : section.getCourse().getCode(),
+                    UiUtil.dayText(section.getDay()),
                     section.getStartTime(),
                     section.getEndTime(),
                     section.getCapacity(),
                     enrolled
             });
 
-            List<Student> students =
-                    registrationManager.getStudentsInSection(section);
+            sectionFilter.addItem(section.getSectionId());
+        }
 
-            for (Student student : students) {
-
-                if (student != null) {
-
-                    studentsModel.addRow(new Object[]{
-                            student.getUserId(),
-                            student.getName(),
-                            student.getEmail(),
-                            student.getPhone(),
-                            section.getSectionId()
-                    });
-                }
-            }
+        if (selectedFilter != null) {
+            sectionFilter.setSelectedItem(selectedFilter);
         }
 
         sectionsCount.setText(String.valueOf(sectionTotal));
         studentsCount.setText(String.valueOf(studentTotal));
+
+        loading = false;
+        loadStudents();
+    }
+
+    private void loadStudents() {
+
+        studentsModel.setRowCount(0);
+        Object filter = sectionFilter.getSelectedItem();
+
+        for (Section section : sectionManager.getAllSections()) {
+
+            if (!isMine(section)) {
+                continue;
+            }
+            if (filter != null && !ALL.equals(filter)
+                    && !filter.equals(section.getSectionId())) {
+                continue;
+            }
+
+            for (Student student : registrationManager.getStudentsInSection(section)) {
+                studentsModel.addRow(new Object[]{
+                        student.getUserId(),
+                        student.getName(),
+                        student.getEmail(),
+                        student.getPhone(),
+                        section.getSectionId()
+                });
+            }
+        }
     }
 }
