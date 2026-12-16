@@ -51,14 +51,6 @@ public class AuthenticationManager {
         return currentUser != null && currentUser.getPermissions().contains(permission);
     }
 
-    public boolean isUsernameTaken(String username, String ignoreId) {
-        for (User user : users) {
-            if (user.getUsername().equals(username) && !user.getUserId().equals(ignoreId)) {
-                return true;
-            }
-        }
-        return false;
-    }
 
     public boolean isIdTaken(String id) {
         for (User user : users) {
