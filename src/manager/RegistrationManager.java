@@ -1,5 +1,7 @@
 package manager;
 
+import service.DataFiles;
+
 import enums.RegistrationStatus;
 import model.Registration;
 import model.Section;
@@ -16,7 +18,7 @@ public class RegistrationManager {
     private final FileManager fileManager = new FileManager();
 
     private static final String FILE_NAME =
-            "src/data/Registrations.txt";
+            DataFiles.REGISTRATIONS;
 
     private final ArrayList<Registration> registrations;
 
@@ -142,7 +144,16 @@ public class RegistrationManager {
                 && s2.getStartTime().isBefore(s1.getEndTime());
     }
 
+    public boolean canWithdraw() {
+        String deadline = System.getProperty("withdrawal.deadline", "");
+        return deadline.isBlank() || !LocalDate.now().isAfter(LocalDate.parse(deadline));
+    }
+
     public boolean dropSection(Student student, Section section) {
+
+        if (!canWithdraw()) {
+            return false;
+        }
 
         if (student == null || section == null) {
             return false;
@@ -349,7 +360,7 @@ public class RegistrationManager {
         return false;
     }
 
-    // Save Registrations To File
+
 
     public void saveToFile() {
 
@@ -386,7 +397,7 @@ public class RegistrationManager {
         fileManager.writeToFile(FILE_NAME, lines);
     }
 
-    // Load Registrations From File
+
 
     public void loadFromFile(
             StudentManager studentManager,

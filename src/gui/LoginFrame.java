@@ -33,10 +33,7 @@ public class LoginFrame extends JFrame {
     private JPasswordField passwordField;
     private JLabel errorLabel;
 
-    /**
-     * Legacy constructor (kept so the old Main.java still compiles).
-     * Prefer the 7-argument one so every screen shares the same CourseManager.
-     */
+
     public LoginFrame(AuthenticationManager auth,
                       StudentManager studentManager,
                       UserFileManager userFileManager,
@@ -79,7 +76,7 @@ public class LoginFrame extends JFrame {
         setContentPane(root);
     }
 
-    /** Opens a fresh login window (used by every logout button). */
+
     public static void showLogin(AuthenticationManager auth,
                                  StudentManager studentManager,
                                  UserFileManager userFileManager,
@@ -93,7 +90,7 @@ public class LoginFrame extends JFrame {
                 .setVisible(true);
     }
 
-    // ===== Left (branding) =====
+
 
     private JPanel buildBrandPanel() {
         JPanel left = new JPanel();
@@ -136,7 +133,7 @@ public class LoginFrame extends JFrame {
         return l;
     }
 
-    // ===== Right (form) =====
+
 
     private JPanel buildLoginPanel() {
         JPanel right = new JPanel(new GridBagLayout());
@@ -211,7 +208,7 @@ public class LoginFrame extends JFrame {
         card.add(field);
     }
 
-    // ===== Login logic =====
+
 
     private void login() {
 
@@ -237,13 +234,13 @@ public class LoginFrame extends JFrame {
             next = new AdminFrame(auth, studentManager, userFileManager,
                     lecturers, sectionManager, registrationManager, courseManager);
 
-        } else if (user instanceof Lecturer) {
+        } else if (user instanceof Lecturer && user.getRole() != Role.STUDENT) {
 
             next = new LecturerFrame(auth, (Lecturer) user, sectionManager,
                     registrationManager, studentManager, userFileManager, lecturers,
                     courseManager);
 
-        } else if (user instanceof Student) {
+        } else if (user instanceof Student && user.getRole() == Role.STUDENT) {
 
             next = new StudentFrame(studentManager, (Student) user,
                     sectionManager, registrationManager,
@@ -251,7 +248,7 @@ public class LoginFrame extends JFrame {
                         auth.logout();
                         showLogin(auth, studentManager, userFileManager, lecturers,
                                 sectionManager, registrationManager, courseManager);
-                    });
+                    }, () -> ProfileDialog.edit(null, auth, studentManager, userFileManager, lecturers));
 
         } else {
             auth.logout();

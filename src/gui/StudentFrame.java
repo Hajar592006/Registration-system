@@ -12,7 +12,7 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 
-/** Student dashboard: browse sections, register / drop, view profile. */
+
 public class StudentFrame extends JFrame {
 
     private final StudentManager studentManager;
@@ -20,6 +20,7 @@ public class StudentFrame extends JFrame {
     private final SectionManager sectionManager;
     private final RegistrationManager registrationManager;
     private final Runnable logoutAction;
+    private final java.util.function.BooleanSupplier editProfileAction;
 
     private DefaultTableModel sectionsModel;
     private DefaultTableModel registrationsModel;
@@ -34,13 +35,14 @@ public class StudentFrame extends JFrame {
                         Student currentStudent,
                         SectionManager sectionManager,
                         RegistrationManager registrationManager,
-                        Runnable logoutAction) {
+                        Runnable logoutAction, java.util.function.BooleanSupplier editProfileAction) {
 
         this.studentManager = studentManager;
         this.currentStudent = currentStudent;
         this.sectionManager = sectionManager;
         this.registrationManager = registrationManager;
         this.logoutAction = logoutAction;
+        this.editProfileAction = editProfileAction;
 
         Theme.install();
 
@@ -60,7 +62,7 @@ public class StudentFrame extends JFrame {
         refreshAll();
     }
 
-    // ===== Sidebar =====
+
 
     private JPanel buildSidebar() {
 
@@ -101,7 +103,7 @@ public class StudentFrame extends JFrame {
         }
     }
 
-    // ===== Content =====
+
 
     private JPanel buildContent() {
 
@@ -116,7 +118,7 @@ public class StudentFrame extends JFrame {
         header.add(Theme.centered(Theme.badge("STUDENT", Theme.PRIMARY)), BorderLayout.EAST);
 
         tabs = new Theme.Tabs();
-        tabs.setBarVisible(false); // switched from the sidebar
+        tabs.setBarVisible(false);
         tabs.addTab("Available Sections", buildSectionsTab());
         tabs.addTab("My Registrations", buildRegistrationsTab());
         tabs.addTab("My Profile", buildProfileTab());
@@ -215,12 +217,14 @@ public class StudentFrame extends JFrame {
                 {"Major", currentStudent.getMajor()}
         };
 
+        JLabel[] values = new JLabel[rows.length];
         for (int i = 0; i < rows.length; i++) {
             JLabel label = new JLabel(rows[i][0]);
             label.setFont(Theme.FONT_BOLD);
             label.setForeground(Theme.TEXT);
 
             JLabel value = new JLabel(rows[i][1] == null ? "" : rows[i][1]);
+            values[i] = value;
             value.setFont(Theme.FONT);
             value.setForeground(Theme.TEXT_SECONDARY);
 
@@ -233,15 +237,27 @@ public class StudentFrame extends JFrame {
             card.add(value, c);
         }
 
-        // push everything to the top-left corner
+
+        Theme.RoundedButton edit = Theme.primary("Edit Profile");
+        edit.addActionListener(e -> {
+            if (editProfileAction.getAsBoolean()) {
+                values[1].setText(currentStudent.getName());
+                values[2].setText(currentStudent.getEmail());
+                values[3].setText(currentStudent.getPhone());
+                values[4].setText(currentStudent.getUsername());
+            }
+        });
         c.gridy = rows.length;
+        c.gridx = 0;
+        card.add(edit, c);
+        c.gridy = rows.length + 1;
         c.gridx = 0;
         c.weighty = 1;
         card.add(Box.createVerticalGlue(), c);
         return card;
     }
 
-    // ===== Data =====
+
 
     private void refreshAll() {
         refreshAvailableSections();
@@ -319,7 +335,7 @@ public class StudentFrame extends JFrame {
         }
     }
 
-    // ===== Actions =====
+
 
     private void registerSelectedSection() {
 
@@ -367,7 +383,7 @@ public class StudentFrame extends JFrame {
             return;
         }
 
-        if (registrationManager.dropSection(currentStudent, section)) {
+        if (currentStudent.withdrawFromSection(section, registrationManager)) {
             refreshAll();
             Dialogs.success(this, "Section dropped successfully.");
         } else {

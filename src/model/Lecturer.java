@@ -1,5 +1,7 @@
 package model;
 import enums.Role;
+import enums.Permission;
+import java.util.List;
 
 public class Lecturer extends User {
     private String department;
@@ -30,18 +32,9 @@ public class Lecturer extends User {
     }
 
 
-    public void viewAssignedSections() {
-
-    }
-
-    public void viewStudentsInSection() {
-    }
-
-    public void viewEnrollmentCount() {
-
-    }
-
-    public void viewSchedule() {
-
+    @Override
+    public List<Permission> getPermissions() {
+        return List.of(Permission.VIEW_ASSIGNED_COURSES, Permission.VIEW_ASSIGNED_SECTIONS,
+                Permission.VIEW_STUDENTS, Permission.VIEW_ENROLLMENT, Permission.VIEW_SCHEDULE);
     }
 }

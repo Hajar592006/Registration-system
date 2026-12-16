@@ -1,5 +1,7 @@
 package manager;
 
+import service.DataFiles;
+
 import model.Course;
 
 import java.io.BufferedWriter;
@@ -13,7 +15,7 @@ import java.util.List;
 
 public class CourseManager {
 
-    private static final String FILE_NAME = "Courses.txt";
+    private static final String FILE_NAME = DataFiles.COURSES;
 
     private List<Course> courses = new ArrayList<>();
 

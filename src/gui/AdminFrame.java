@@ -36,7 +36,7 @@ public class AdminFrame extends JFrame {
     private final RegistrationManager registrationManager;
     private final CourseManager courseManager;
 
-    /** Child windows that are currently open (one per module). */
+
     private final Map<String, JFrame> openWindows = new LinkedHashMap<>();
 
     private JLabel studentsStat;
@@ -47,7 +47,7 @@ public class AdminFrame extends JFrame {
 
     private boolean denied = false;
 
-    /** Legacy constructor (no CourseManager) - kept for compatibility. */
+
     public AdminFrame(AuthenticationManager auth,
                       StudentManager studentManager,
                       UserFileManager userFileManager,
@@ -111,7 +111,7 @@ public class AdminFrame extends JFrame {
         super.setVisible(visible);
     }
 
-    // ===== Sidebar =====
+
 
     private JPanel buildSidebar() {
 
@@ -141,12 +141,16 @@ public class AdminFrame extends JFrame {
             sidebar.add(items[i]);
         }
 
+        Theme.RoundedButton profile = Theme.sidebar("Edit Profile");
+        profile.addActionListener(e -> ProfileDialog.edit(this, auth, studentManager, userFileManager, lecturers));
+        sidebar.add(Box.createVerticalStrut(10));
+        sidebar.add(profile);
         sidebar.add(Box.createVerticalGlue());
         sidebar.add(logout);
         return sidebar;
     }
 
-    // ===== Content =====
+
 
     private JPanel buildContent(User current) {
 
@@ -154,7 +158,7 @@ public class AdminFrame extends JFrame {
         content.setBackground(Theme.BACKGROUND);
         content.setBorder(new EmptyBorder(32, 38, 32, 38));
 
-        // Header
+
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
 
@@ -174,7 +178,7 @@ public class AdminFrame extends JFrame {
         header.add(titles, BorderLayout.WEST);
         header.add(Theme.centered(Theme.badge("ADMIN", Theme.PRIMARY)), BorderLayout.EAST);
 
-        // Cards
+
         JPanel cards = new JPanel(new GridLayout(2, 3, 20, 20));
         cards.setOpaque(false);
 
@@ -316,33 +320,53 @@ public class AdminFrame extends JFrame {
         registrationsStat.setText(String.valueOf(active));
     }
 
-    // ===== Modules (each one shares the same managers) =====
+
 
     private void openUsers() {
+        if (!auth.hasPermission(Permission.MANAGE_USERS)) {
+            Dialogs.error(this, "Access denied.");
+            return;
+        }
         open("users", () -> new UserManagementFrame(auth, studentManager,
                 userFileManager, lecturers, sectionManager, registrationManager));
     }
 
     private void openCourses() {
+        if (!auth.hasPermission(Permission.MANAGE_COURSES)) {
+            Dialogs.error(this, "Access denied.");
+            return;
+        }
         open("courses", () -> new CourseFrame(courseManager, sectionManager));
     }
 
     private void openSections() {
+        if (!auth.hasPermission(Permission.MANAGE_SECTIONS)) {
+            Dialogs.error(this, "Access denied.");
+            return;
+        }
         open("sections", () -> new SectionFrame(sectionManager, courseManager,
                 lecturers, registrationManager));
     }
 
     private void openRegistrations() {
+        if (!auth.hasPermission(Permission.MANAGE_USERS)) {
+            Dialogs.error(this, "Access denied.");
+            return;
+        }
         open("registrations", () -> new RegistrationFrame(registrationManager,
                 studentManager, sectionManager));
     }
 
     private void openReports() {
+        if (!auth.hasPermission(Permission.GENERATE_REPORTS)) {
+            Dialogs.error(this, "Access denied.");
+            return;
+        }
         open("reports", () -> new ReportsFrame(courseManager, sectionManager,
                 registrationManager));
     }
 
-    /** Opens the module window, or brings it to the front if it is already open. */
+
     private void open(String key, Supplier<JFrame> factory) {
 
         JFrame existing = openWindows.get(key);
@@ -359,7 +383,7 @@ public class AdminFrame extends JFrame {
         frame.setVisible(true);
     }
 
-    // ===== Logout =====
+
 
     private void logout() {
 

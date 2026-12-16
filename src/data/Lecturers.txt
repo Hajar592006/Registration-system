@@ -1,0 +1,2 @@
+L101|Ali|ali@gmail.com|01000000002|ali|5678|DOCTOR|Computer Science|Professor
+L102|Ganna|ganna@gmail.com|01000004|ganna|12234|TEACHING_ASSISTANT|Information Systems|Teacher Assistant

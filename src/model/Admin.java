@@ -1,6 +1,8 @@
 package model;
 
 import enums.Role;
+import enums.Permission;
+import java.util.List;
 
 
 public class Admin extends User {
@@ -8,23 +10,9 @@ public class Admin extends User {
         super(userId, name, email, phone, username, password, Role.ADMIN);
     }
 
-    public void manageUsers() {
+    @Override
+    public List<Permission> getPermissions() {
+        return List.of(Permission.MANAGE_USERS, Permission.MANAGE_COURSES,
+                Permission.MANAGE_SECTIONS, Permission.GENERATE_REPORTS);
     }
-
-    public void manageCourses() {
-    }
-
-    public void manageSections() {
-    }
-
-    public void generateReports() {
-    }
-
-
 }
-
-
-
-
-
-

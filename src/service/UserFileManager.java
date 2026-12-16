@@ -11,8 +11,8 @@ public class UserFileManager {
 
     private FileManager fileManager;
 
-    private static final String ADMIN_FILE = "Admins.txt";
-    private static final String LECTURER_FILE = "Lecturers.txt";
+    private static final String ADMIN_FILE = DataFiles.ADMINS;
+    private static final String LECTURER_FILE = DataFiles.LECTURERS;
 
     public UserFileManager() {
         fileManager = new FileManager();
