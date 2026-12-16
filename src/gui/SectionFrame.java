@@ -20,7 +20,7 @@ public class SectionFrame extends JFrame {
     private final SectionManager sectionManager;
     private final CourseManager courseManager;
     private final List<Lecturer> lecturers;
-    private final RegistrationManager registrationManager; // optional (capacity check)
+    private final RegistrationManager registrationManager;
 
     private JTextField txtId;
     private JComboBox<String> cmbCourse;
@@ -36,12 +36,12 @@ public class SectionFrame extends JFrame {
     private String selectedId;
     private boolean filtered = false;
 
-    /** Standalone constructor (creates its own SectionManager). Prefer the shared one. */
+
     public SectionFrame(CourseManager courseManager, List<Lecturer> lecturers) {
         this(new SectionManager(courseManager, lecturers), courseManager, lecturers, null);
     }
 
-    /** Uses the SectionManager shared by the whole application. */
+
     public SectionFrame(SectionManager sectionManager,
                         CourseManager courseManager,
                         List<Lecturer> lecturers,
@@ -81,7 +81,7 @@ public class SectionFrame extends JFrame {
 
         JPanel body = Theme.body(new BorderLayout(0, 14));
 
-        // ----- Form -----
+
         txtId = Theme.textField(10);
         cmbCourse = Theme.comboBox(new String[0]);
         cmbLecturer = Theme.comboBox(new String[0]);
@@ -113,7 +113,7 @@ public class SectionFrame extends JFrame {
         times.add(labeled("End (HH:mm)", txtEnd));
         c.gridx = 2; form.add(times, c);
 
-        // ----- Table -----
+
         tableModel = new DefaultTableModel(new String[]{
                 "Section ID", "Course", "Lecturer", "Capacity",
                 "Enrolled", "Day", "Start", "End"}, 0) {
@@ -135,7 +135,7 @@ public class SectionFrame extends JFrame {
             }
         });
 
-        // ----- Buttons -----
+
         Theme.RoundedButton add = Theme.primary("Add");
         Theme.RoundedButton update = Theme.primary("Update");
         Theme.RoundedButton delete = Theme.danger("Delete");
@@ -166,7 +166,7 @@ public class SectionFrame extends JFrame {
         return p;
     }
 
-    // ===== Course / lecturer choices =====
+
 
     private void reloadChoices() {
         Object oldCourse = cmbCourse.getSelectedItem();
@@ -194,9 +194,9 @@ public class SectionFrame extends JFrame {
         return item == null ? "" : item.toString().split(" - ", 2)[0];
     }
 
-    // ===== Actions =====
 
-    /** Reads and validates the form. Returns null (after showing a message) when invalid. */
+
+
     private Section readForm(String forcedId) {
         try {
             String id = forcedId != null ? forcedId : txtId.getText().trim();
@@ -267,11 +267,7 @@ public class SectionFrame extends JFrame {
         }
     }
 
-    /**
-     * The existing Section object is edited in place (not replaced) so that the
-     * registrations, student and lecturer screens keep pointing to the same,
-     * up to date object. The section ID itself can not be changed.
-     */
+
     private void updateSection() {
         if (selectedId == null) {
             Dialogs.error(this, "Select a section from the table first.");
@@ -295,6 +291,18 @@ public class SectionFrame extends JFrame {
                     + registrationManager.getRegisteredStudentCount(existing)
                     + " students already registered.");
             return;
+        }
+
+        if (registrationManager != null) {
+            manager.ScheduleManager schedule = new manager.ScheduleManager(sectionManager, registrationManager);
+            for (model.Student student : registrationManager.getStudentsInSection(existing)) {
+                for (Section other : registrationManager.getStudentSections(student)) {
+                    if (!other.getSectionId().equals(existing.getSectionId()) && schedule.hasConflict(edited, other)) {
+                        Dialogs.error(this, "The new time conflicts with a registered student's schedule.");
+                        return;
+                    }
+                }
+            }
         }
 
         existing.setCourse(edited.getCourse());
@@ -426,13 +434,5 @@ public class SectionFrame extends JFrame {
         }
         refreshTable(sectionManager.getAllSections());
         table.clearSelection();
-    }
-
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            CourseManager cm = new CourseManager();
-            List<Lecturer> lecturers = new UserFileManager().loadLecturers();
-            new SectionFrame(cm, lecturers).setVisible(true);
-        });
     }
 }

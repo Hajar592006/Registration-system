@@ -47,6 +47,38 @@ public class AuthenticationManager {
         return false;
     }
 
+    public boolean hasPermission(Permission permission) {
+        return currentUser != null && currentUser.getPermissions().contains(permission);
+    }
+
+    public boolean isUsernameTaken(String username, String ignoreId) {
+        for (User user : users) {
+            if (user.getUsername().equals(username) && !user.getUserId().equals(ignoreId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean isIdTaken(String id) {
+        for (User user : users) {
+            if (user.getUserId().equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public List<model.Admin> getAdmins() {
+        List<model.Admin> admins = new java.util.ArrayList<>();
+        for (User user : users) {
+            if (user instanceof model.Admin) {
+                admins.add((model.Admin) user);
+            }
+        }
+        return admins;
+    }
+
     public User getCurrentUser() {
         return currentUser;
     }

@@ -17,7 +17,7 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.List;
 
-/** Lecturer dashboard: assigned sections, schedule and registered students. */
+
 public class LecturerFrame extends JFrame {
 
     private static final String ALL = "All sections";
@@ -41,7 +41,7 @@ public class LecturerFrame extends JFrame {
     private Theme.Tabs tabs;
     private boolean loading = false;
 
-    /** Legacy constructor (no CourseManager) - kept for compatibility. */
+
     public LecturerFrame(AuthenticationManager auth,
                          Lecturer lecturer,
                          SectionManager sectionManager,
@@ -89,7 +89,7 @@ public class LecturerFrame extends JFrame {
         loadData();
     }
 
-    // ===== Sidebar =====
+
 
     private JPanel buildSidebar() {
 
@@ -108,6 +108,10 @@ public class LecturerFrame extends JFrame {
         sidebar.add(sections);
         sidebar.add(Box.createVerticalStrut(10));
         sidebar.add(students);
+        Theme.RoundedButton profile = Theme.sidebar("Edit Profile");
+        profile.addActionListener(e -> ProfileDialog.edit(this, auth, studentManager, userFileManager, lecturers));
+        sidebar.add(Box.createVerticalStrut(10));
+        sidebar.add(profile);
         sidebar.add(Box.createVerticalGlue());
         sidebar.add(logout);
         return sidebar;
@@ -123,7 +127,7 @@ public class LecturerFrame extends JFrame {
                 sectionManager, registrationManager, courseManager);
     }
 
-    // ===== Content =====
+
 
     private JPanel buildContent() {
 
@@ -131,7 +135,7 @@ public class LecturerFrame extends JFrame {
         main.setBackground(Theme.BACKGROUND);
         main.setBorder(new EmptyBorder(26, 28, 26, 28));
 
-        // Header
+
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
         header.add(Theme.heading("Welcome, " + lecturer.getName(),
@@ -140,7 +144,7 @@ public class LecturerFrame extends JFrame {
                 String.valueOf(lecturer.getRole()).replace('_', ' '), Theme.PRIMARY)),
                 BorderLayout.EAST);
 
-        // Info + stat cards
+
         sectionsCount = statNumber();
         studentsCount = statNumber();
 
@@ -151,7 +155,7 @@ public class LecturerFrame extends JFrame {
         cards.add(statCard("Assigned Sections", sectionsCount, Theme.ACCENT_GREEN));
         cards.add(statCard("Registered Students", studentsCount, Theme.ACCENT_GOLD));
 
-        // Tables
+
         sectionsModel = readOnlyModel("Section ID", "Course", "Course Code", "Day",
                 "Start Time", "End Time", "Capacity", "Enrolled");
         studentsModel = readOnlyModel("Student ID", "Student Name", "Email", "Phone",
@@ -233,7 +237,7 @@ public class LecturerFrame extends JFrame {
         return card;
     }
 
-    // ===== Data =====
+
 
     private boolean isMine(Section section) {
         return section != null && section.getLecturer() != null

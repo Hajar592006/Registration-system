@@ -1,0 +1,4 @@
+CS101|Advanced Java|4
+INT101|Integration Java|3
+C901|Java|3
+C902|Database|3

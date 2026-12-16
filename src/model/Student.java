@@ -1,7 +1,8 @@
 
 package model;
 
-import enums.RegistrationStatus;
+import enums.Permission;
+import java.util.List;
 import enums.Role;
 import manager.RegistrationManager;
 
@@ -25,7 +26,7 @@ public class Student extends User {
         this.major = major;
     }
 
-    // Register for a Section
+
     public boolean registerForSection(
             Section section,
             RegistrationManager registrationManager) {
@@ -37,20 +38,13 @@ public class Student extends User {
         return registrationManager.registerStudent(this, section);
     }
 
-    // Withdraw from a Section
-    public void withdrawFromSection(Registration registration) {
-
-        if (registration == null) {
-            return;
-        }
-
-        registration.updateStatus(RegistrationStatus.WITHDRAWN);
-
-        System.out.println("Withdrawal successful");
+    public boolean withdrawFromSection(Section section, RegistrationManager registrationManager) {
+        return registrationManager.dropSection(this, section);
     }
 
-    // View Weekly Schedule
-    public void viewWeeklySchedule() {
-        //
+    @Override
+    public List<Permission> getPermissions() {
+        return List.of(Permission.REGISTER_FOR_SECTION, Permission.WITHDRAW_FROM_SECTION,
+                Permission.VIEW_SCHEDULE);
     }
 }

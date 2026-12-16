@@ -22,8 +22,8 @@ public class UserManagementFrame extends JFrame {
     private final StudentManager studentManager;
     private final UserFileManager userFileManager;
     private final List<Lecturer> lecturers;
-    private final SectionManager sectionManager;         // optional (integrity checks)
-    private final RegistrationManager registrationManager; // optional (integrity checks)
+    private final SectionManager sectionManager;
+    private final RegistrationManager registrationManager;
 
     private JTable studentTable;
     private JTable lecturerTable;
@@ -101,7 +101,7 @@ public class UserManagementFrame extends JFrame {
         };
     }
 
-    // ===== Panels =====
+
 
     private JPanel studentPanel() {
         JPanel card = Theme.card(new BorderLayout(0, 12));
@@ -147,7 +147,7 @@ public class UserManagementFrame extends JFrame {
         return Theme.row(false, buttons);
     }
 
-    // ===== Students =====
+
 
     private void addStudent() {
 
@@ -193,10 +193,7 @@ public class UserManagementFrame extends JFrame {
         }
     }
 
-    /**
-     * Updates the existing Student object in place so the authentication list and
-     * the registrations keep pointing to the same, up to date object.
-     */
+
     private void updateStudent() {
 
         int row = studentTable.getSelectedRow();
@@ -262,7 +259,7 @@ public class UserManagementFrame extends JFrame {
             return;
         }
 
-        // Registrations of a deleted student would be lost at the next reload.
+
         if (registrationManager != null
                 && !registrationManager.getStudentSections(student).isEmpty()) {
             Dialogs.error(this, "This student is registered in "
@@ -300,7 +297,7 @@ public class UserManagementFrame extends JFrame {
         }
     }
 
-    // ===== Lecturers =====
+
 
     private void addLecturer() {
 
@@ -348,7 +345,7 @@ public class UserManagementFrame extends JFrame {
         Dialogs.success(this, "Lecturer added successfully.");
     }
 
-    /** In place update (the role is fixed once the lecturer is created). */
+
     private void updateLecturer() {
 
         int row = lecturerTable.getSelectedRow();
@@ -419,7 +416,7 @@ public class UserManagementFrame extends JFrame {
             return;
         }
 
-        // Sections of a deleted lecturer would be lost at the next reload.
+
         if (sectionManager != null) {
             for (Section s : sectionManager.getAllSections()) {
                 if (s.getLecturer() != null && s.getLecturer().getUserId().equals(id)) {
@@ -458,7 +455,7 @@ public class UserManagementFrame extends JFrame {
         }
     }
 
-    // ===== Helpers =====
+
 
     private void search(JTable table, DefaultTableModel model, String what) {
 
@@ -487,24 +484,14 @@ public class UserManagementFrame extends JFrame {
         return null;
     }
 
-    /** IDs must be unique across students and lecturers. */
+
     private boolean idExists(String id) {
-        return studentManager.findStudentById(id) != null || findLecturer(id) != null;
+        return auth.isIdTaken(id);
     }
 
-    /** Usernames must be unique (the login picks the first match). */
+
     private boolean usernameExists(String username, String ignoreId) {
-        for (Student s : studentManager.getStudents()) {
-            if (s.getUsername().equals(username) && !s.getUserId().equals(ignoreId)) {
-                return true;
-            }
-        }
-        for (Lecturer l : lecturers) {
-            if (l.getUsername().equals(username) && !l.getUserId().equals(ignoreId)) {
-                return true;
-            }
-        }
-        return false;
+        return auth.isUsernameTaken(username, ignoreId);
     }
 
     private boolean anyEmpty(JTextField... fields) {

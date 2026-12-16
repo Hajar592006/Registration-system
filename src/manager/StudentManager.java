@@ -1,5 +1,7 @@
 package manager;
 
+import service.DataFiles;
+
 import model.Student;
 
 import enums.Role;
@@ -11,7 +13,7 @@ import java.util.ArrayList;
 
 
 public class StudentManager {
-    public static final String FILENAME = "src/data/Students.txt";
+    public static final String FILENAME = DataFiles.STUDENTS;
     private List<Student> students;
 
     public StudentManager() {

@@ -13,7 +13,7 @@ import java.util.List;
 public class CourseFrame extends JFrame {
 
     private final CourseManager courseManager;
-    private final SectionManager sectionManager; // optional: protects courses that are in use
+    private final SectionManager sectionManager; 
 
     private JTextField txtCode;
     private JTextField txtTitle;
@@ -21,7 +21,7 @@ public class CourseFrame extends JFrame {
     private JTable table;
     private DefaultTableModel tableModel;
 
-    /** true while the table shows a search result instead of all courses */
+    
     private boolean filtered = false;
 
     public CourseFrame(CourseManager courseManager) {
@@ -59,7 +59,7 @@ public class CourseFrame extends JFrame {
 
         JPanel body = Theme.body(new BorderLayout(0, 14));
 
-        // ----- Form -----
+        
         txtCode = Theme.textField(12);
         txtTitle = Theme.textField(20);
         txtCreditHours = Theme.textField(6);
@@ -74,7 +74,7 @@ public class CourseFrame extends JFrame {
         c.gridx = 1; c.weightx = 0.55; form.add(labeled("Course Title", txtTitle), c);
         c.gridx = 2; c.weightx = 0.20; form.add(labeled("Credit Hours", txtCreditHours), c);
 
-        // ----- Table -----
+        
         tableModel = new DefaultTableModel(
                 new String[]{"Code", "Title", "Credit Hours"}, 0) {
             @Override
@@ -97,7 +97,7 @@ public class CourseFrame extends JFrame {
             }
         });
 
-        // ----- Buttons -----
+        
         Theme.RoundedButton add = Theme.primary("Add");
         Theme.RoundedButton update = Theme.primary("Update");
         Theme.RoundedButton delete = Theme.danger("Delete");
@@ -131,7 +131,7 @@ public class CourseFrame extends JFrame {
         return p;
     }
 
-    // ===== Actions =====
+    
 
     private void addCourse() {
         String code = txtCode.getText().trim();
@@ -193,7 +193,7 @@ public class CourseFrame extends JFrame {
             return;
         }
 
-        // Sections that point to a deleted course would be lost at the next reload.
+        
         if (sectionManager != null) {
             for (Section s : sectionManager.getAllSections()) {
                 if (s.getCourse() != null
@@ -274,7 +274,7 @@ public class CourseFrame extends JFrame {
         }
     }
 
-    /** '|' is the separator of Courses.txt, so it can not be part of a value. */
+    
     private boolean hasPipe(String... values) {
         for (String v : values) {
             if (v.contains("|")) {
@@ -299,9 +299,5 @@ public class CourseFrame extends JFrame {
         filtered = false;
         refreshTable(courseManager.getAllCourses());
         table.clearSelection();
-    }
-
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new CourseFrame(new CourseManager()).setVisible(true));
     }
 }

@@ -14,7 +14,7 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 
-/** Admin reports: registered students, course enrollment and section occupancy. */
+
 public class ReportsFrame extends JFrame {
 
     private final CourseManager courseManager;
@@ -112,7 +112,7 @@ public class ReportsFrame extends JFrame {
 
     private void loadReports() {
 
-        // ----- Registered students -----
+
         registeredModel.setRowCount(0);
         int active = 0;
 
@@ -135,20 +135,23 @@ public class ReportsFrame extends JFrame {
         }
         registeredTotal.setText("Total active registrations: " + active);
 
-        // ----- Course enrollment -----
+
         enrollmentModel.setRowCount(0);
         int enrolledTotal = 0;
 
         for (Course course : courseManager.getAllCourses()) {
-            int count = 0;
+            java.util.Set<String> studentIds = new java.util.HashSet<>();
 
             for (Section section : sectionManager.getAllSections()) {
                 if (section.getCourse() != null
                         && section.getCourse().getCode().equals(course.getCode())) {
-                    count += registrationManager.getRegisteredStudentCount(section);
+                    for (model.Student student : registrationManager.getStudentsInSection(section)) {
+                        studentIds.add(student.getUserId());
+                    }
                 }
             }
 
+            int count = studentIds.size();
             enrolledTotal += count;
             enrollmentModel.addRow(new Object[]{
                     course.getCode(), course.getTitle(), course.getCreditHours(), count});
@@ -156,7 +159,7 @@ public class ReportsFrame extends JFrame {
         enrollmentTotal.setText("Courses: " + courseManager.getAllCourses().size()
                 + "   |   Total enrolled students: " + enrolledTotal);
 
-        // ----- Sections -----
+
         sectionModel.setRowCount(0);
 
         for (Section section : sectionManager.getAllSections()) {
