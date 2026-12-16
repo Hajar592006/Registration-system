@@ -1,46 +1,69 @@
-
 package gui;
 
 import javax.swing.*;
-import javax.swing.border.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.event.*;
 import java.util.List;
 
 import manager.AuthenticationManager;
+import manager.CourseManager;
+import manager.RegistrationManager;
+import manager.SectionManager;
 import manager.StudentManager;
-import service.UserFileManager;
 
-import model.User;
 import model.Lecturer;
+import model.Student;
+import model.User;
+
 import enums.Role;
+
+import service.UserFileManager;
 
 public class LoginFrame extends JFrame {
 
+    private final AuthenticationManager auth;
+    private final StudentManager studentManager;
+    private final UserFileManager userFileManager;
+    private final List<Lecturer> lecturers;
+    private final SectionManager sectionManager;
+    private final RegistrationManager registrationManager;
+    private final CourseManager courseManager;
+
     private JTextField usernameField;
     private JPasswordField passwordField;
-    private JButton loginButton;
+    private JLabel errorLabel;
 
-    private AuthenticationManager auth;
-    private StudentManager studentManager;
-    private UserFileManager userFileManager;
-    private List<Lecturer> lecturers;
+    /**
+     * Legacy constructor (kept so the old Main.java still compiles).
+     * Prefer the 7-argument one so every screen shares the same CourseManager.
+     */
+    public LoginFrame(AuthenticationManager auth,
+                      StudentManager studentManager,
+                      UserFileManager userFileManager,
+                      List<Lecturer> lecturers,
+                      SectionManager sectionManager,
+                      RegistrationManager registrationManager) {
+        this(auth, studentManager, userFileManager, lecturers,
+                sectionManager, registrationManager, new CourseManager());
+    }
 
-    private final Color NAVY = new Color(25, 38, 60);
-    private final Color BLUE = new Color(55, 105, 180);
-    private final Color BACKGROUND = new Color(244, 247, 252);
-    private final Color TEXT = new Color(35, 48, 68);
-
-    public LoginFrame(
-            AuthenticationManager auth,
-            StudentManager studentManager,
-            UserFileManager userFileManager,
-            List<Lecturer> lecturers) {
+    public LoginFrame(AuthenticationManager auth,
+                      StudentManager studentManager,
+                      UserFileManager userFileManager,
+                      List<Lecturer> lecturers,
+                      SectionManager sectionManager,
+                      RegistrationManager registrationManager,
+                      CourseManager courseManager) {
 
         this.auth = auth;
         this.studentManager = studentManager;
         this.userFileManager = userFileManager;
         this.lecturers = lecturers;
+        this.sectionManager = sectionManager;
+        this.registrationManager = registrationManager;
+        this.courseManager = courseManager;
+
+        Theme.install();
 
         setTitle("University Registration System");
         setSize(950, 600);
@@ -49,181 +72,146 @@ public class LoginFrame extends JFrame {
         setResizable(false);
 
         JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(BACKGROUND);
+        root.setBackground(Theme.BACKGROUND);
+        root.add(buildBrandPanel(), BorderLayout.WEST);
+        root.add(buildLoginPanel(), BorderLayout.CENTER);
 
-        // =============== LEFT PANEL ===============
+        setContentPane(root);
+    }
 
-        JPanel leftPanel = new JPanel();
-        leftPanel.setLayout(new BoxLayout(leftPanel, BoxLayout.Y_AXIS));
-        leftPanel.setBackground(NAVY);
-        leftPanel.setPreferredSize(new Dimension(340, 0));
-        leftPanel.setBorder(
-                BorderFactory.createEmptyBorder(100, 35, 50, 35)
-        );
+    /** Opens a fresh login window (used by every logout button). */
+    public static void showLogin(AuthenticationManager auth,
+                                 StudentManager studentManager,
+                                 UserFileManager userFileManager,
+                                 List<Lecturer> lecturers,
+                                 SectionManager sectionManager,
+                                 RegistrationManager registrationManager,
+                                 CourseManager courseManager) {
 
-        JLabel logo = new JLabel(
-                "<html><center>UNIVERSITY<br>REGISTRATION<br>SYSTEM</center></html>"
-        );
+        new LoginFrame(auth, studentManager, userFileManager, lecturers,
+                sectionManager, registrationManager, courseManager)
+                .setVisible(true);
+    }
 
-        logo.setFont(new Font("Arial", Font.BOLD, 27));
-        logo.setForeground(Color.WHITE);
-        logo.setAlignmentX(Component.CENTER_ALIGNMENT);
+    // ===== Left (branding) =====
 
-        JLabel description = new JLabel(
-                "<html><center>Manage your university<br>courses and registration<br>in one place.</center></html>"
-        );
+    private JPanel buildBrandPanel() {
+        JPanel left = new JPanel();
+        left.setLayout(new BoxLayout(left, BoxLayout.Y_AXIS));
+        left.setBackground(Theme.NAVY);
+        left.setPreferredSize(new Dimension(340, 0));
+        left.setBorder(new EmptyBorder(40, 35, 40, 35));
 
-        description.setFont(new Font("Arial", Font.PLAIN, 15));
-        description.setForeground(new Color(190, 205, 225));
-        description.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel logo = new JLabel("UNIVERSITY", SwingConstants.CENTER);
+        JLabel logo2 = new JLabel("REGISTRATION", SwingConstants.CENTER);
+        JLabel logo3 = new JLabel("SYSTEM", SwingConstants.CENTER);
+        for (JLabel l : new JLabel[]{logo, logo2, logo3}) {
+            l.setFont(new Font("Arial", Font.BOLD, 27));
+            l.setForeground(Theme.WHITE);
+            l.setAlignmentX(Component.CENTER_ALIGNMENT);
+        }
 
-        leftPanel.add(Box.createVerticalGlue());
-        leftPanel.add(logo);
-        leftPanel.add(Box.createVerticalStrut(30));
-        leftPanel.add(description);
-        leftPanel.add(Box.createVerticalGlue());
+        JLabel d1 = centeredLine("Manage your university");
+        JLabel d2 = centeredLine("courses and registration");
+        JLabel d3 = centeredLine("in one place.");
 
-        // =============== RIGHT PANEL ===============
+        left.add(Box.createVerticalGlue());
+        left.add(logo);
+        left.add(logo2);
+        left.add(logo3);
+        left.add(Box.createVerticalStrut(28));
+        left.add(d1);
+        left.add(d2);
+        left.add(d3);
+        left.add(Box.createVerticalGlue());
+        return left;
+    }
 
-        JPanel rightPanel = new JPanel(new GridBagLayout());
-        rightPanel.setBackground(BACKGROUND);
+    private JLabel centeredLine(String text) {
+        JLabel l = new JLabel(text, SwingConstants.CENTER);
+        l.setFont(Theme.FONT);
+        l.setForeground(new Color(190, 205, 225));
+        l.setAlignmentX(Component.CENTER_ALIGNMENT);
+        l.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
+        return l;
+    }
 
-        RoundedPanel loginCard = new RoundedPanel(25, Color.WHITE);
+    // ===== Right (form) =====
 
-        loginCard.setLayout(new BoxLayout(loginCard, BoxLayout.Y_AXIS));
-        loginCard.setPreferredSize(new Dimension(430, 430));
+    private JPanel buildLoginPanel() {
+        JPanel right = new JPanel(new GridBagLayout());
+        right.setBackground(Theme.BACKGROUND);
 
-        loginCard.setBorder(
-                BorderFactory.createEmptyBorder(40, 40, 35, 40)
-        );
+        Theme.RoundedPanel card = new Theme.RoundedPanel(24, Theme.WHITE);
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setPreferredSize(new Dimension(430, 450));
+        card.setBorder(new EmptyBorder(40, 40, 30, 40));
 
-        // Heading
+        JLabel welcome = new JLabel("Welcome Back!");
+        welcome.setFont(new Font("Arial", Font.BOLD, 27));
+        welcome.setForeground(Theme.TEXT);
+        welcome.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel welcomeLabel = new JLabel("Welcome Back!");
-        welcomeLabel.setFont(new Font("Arial", Font.BOLD, 27));
-        welcomeLabel.setForeground(TEXT);
-        welcomeLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        JLabel subtitle = new JLabel("Please login to your account");
-        subtitle.setFont(new Font("Arial", Font.PLAIN, 14));
-        subtitle.setForeground(Color.GRAY);
+        JLabel subtitle = Theme.hint("Please login to your account");
         subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        loginCard.add(welcomeLabel);
-        loginCard.add(Box.createVerticalStrut(10));
-        loginCard.add(subtitle);
-        loginCard.add(Box.createVerticalStrut(35));
+        card.add(welcome);
+        card.add(Box.createVerticalStrut(8));
+        card.add(subtitle);
+        card.add(Box.createVerticalStrut(30));
 
-        // Username
+        usernameField = Theme.textField(20);
+        passwordField = Theme.passwordField(20);
 
-        JLabel usernameLabel = new JLabel("Username");
-        usernameLabel.setFont(new Font("Arial", Font.BOLD, 14));
-        usernameLabel.setForeground(TEXT);
-        usernameLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        addLabeled(card, "Username", usernameField);
+        card.add(Box.createVerticalStrut(18));
+        addLabeled(card, "Password", passwordField);
 
-        usernameField = new JTextField();
-        styleTextField(usernameField);
+        errorLabel = new JLabel(" ");
+        errorLabel.setFont(Theme.FONT_SMALL_BOLD);
+        errorLabel.setForeground(Theme.DANGER);
+        errorLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.add(Box.createVerticalStrut(10));
+        card.add(errorLabel);
+        card.add(Box.createVerticalStrut(12));
 
-        loginCard.add(usernameLabel);
-        loginCard.add(Box.createVerticalStrut(8));
-        loginCard.add(usernameField);
-        loginCard.add(Box.createVerticalStrut(22));
+        Theme.RoundedButton login = Theme.primary("LOGIN");
+        login.setFont(new Font("Arial", Font.BOLD, 15));
+        login.setAlignmentX(Component.LEFT_ALIGNMENT);
+        login.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
+        login.setPreferredSize(new Dimension(350, 48));
+        login.addActionListener(e -> login());
+        card.add(login);
 
-        // Password
+        JLabel footer = new JLabel("University Registration System", SwingConstants.CENTER);
+        footer.setFont(Theme.FONT_SMALL);
+        footer.setForeground(Theme.TEXT_SECONDARY);
+        footer.setAlignmentX(Component.LEFT_ALIGNMENT);
+        footer.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
+        card.add(Box.createVerticalGlue());
+        card.add(footer);
 
-        JLabel passwordLabel = new JLabel("Password");
-        passwordLabel.setFont(new Font("Arial", Font.BOLD, 14));
-        passwordLabel.setForeground(TEXT);
-        passwordLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        passwordField = new JPasswordField();
-        styleTextField(passwordField);
-
-        loginCard.add(passwordLabel);
-        loginCard.add(Box.createVerticalStrut(8));
-        loginCard.add(passwordField);
-        loginCard.add(Box.createVerticalStrut(30));
-
-        // Login Button
-
-        loginButton = new JButton("LOGIN");
-        loginButton.setFont(new Font("Arial", Font.BOLD, 15));
-        loginButton.setForeground(Color.WHITE);
-        loginButton.setBackground(BLUE);
-        loginButton.setFocusPainted(false);
-        loginButton.setBorderPainted(false);
-        loginButton.setCursor(
-                new Cursor(Cursor.HAND_CURSOR)
-        );
-
-        loginButton.setAlignmentX(Component.LEFT_ALIGNMENT);
-        loginButton.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 48)
-        );
-        loginButton.setPreferredSize(new Dimension(350, 48));
-
-        loginButton.addMouseListener(new MouseAdapter() {
-
-            public void mouseEntered(MouseEvent e) {
-                loginButton.setBackground(
-                        new Color(40, 85, 155)
-                );
-            }
-
-            public void mouseExited(MouseEvent e) {
-                loginButton.setBackground(BLUE);
-            }
-        });
-
-        loginButton.addActionListener(e -> login());
-
-        loginCard.add(loginButton);
-
-        JLabel footer = new JLabel("University Registration System");
-        footer.setFont(new Font("Arial", Font.PLAIN, 12));
-        footer.setForeground(Color.GRAY);
-        footer.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        loginCard.add(Box.createVerticalStrut(25));
-        loginCard.add(footer);
-
-        rightPanel.add(loginCard);
-
-        // =============== ADD PANELS ===============
-
-        root.add(leftPanel, BorderLayout.WEST);
-        root.add(rightPanel, BorderLayout.CENTER);
-
-        add(root);
-
-        getRootPane().setDefaultButton(loginButton);
+        right.add(card);
+        getRootPane().setDefaultButton(login);
+        return right;
     }
 
-    // =============== TEXT FIELD STYLE ===============
+    private void addLabeled(JPanel card, String text, JTextField field) {
+        JLabel label = new JLabel(text);
+        label.setFont(Theme.FONT_BOLD);
+        label.setForeground(Theme.TEXT);
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-    private void styleTextField(JTextField field) {
-
-        field.setFont(new Font("Arial", Font.PLAIN, 15));
-        field.setForeground(TEXT);
-        field.setBackground(new Color(250, 251, 253));
-
-        field.setBorder(
-                BorderFactory.createCompoundBorder(
-                        new LineBorder(
-                                new Color(215, 222, 232), 1, true
-                        ),
-                        BorderFactory.createEmptyBorder(10, 12, 10, 12)
-                )
-        );
-
-        field.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 45)
-        );
-        field.setPreferredSize(new Dimension(350, 45));
         field.setAlignmentX(Component.LEFT_ALIGNMENT);
+        field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        field.setPreferredSize(new Dimension(350, 44));
+
+        card.add(label);
+        card.add(Box.createVerticalStrut(7));
+        card.add(field);
     }
 
-    // =============== LOGIN FUNCTION ===============
+    // ===== Login logic =====
 
     private void login() {
 
@@ -231,90 +219,47 @@ public class LoginFrame extends JFrame {
         String password = new String(passwordField.getPassword());
 
         if (username.isEmpty() || password.isEmpty()) {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Please enter username and password."
-            );
-
+            errorLabel.setText("Please enter username and password.");
             return;
         }
 
-        boolean success = auth.login(username, password);
+        if (!auth.login(username, password)) {
+            errorLabel.setText("Invalid username or password.");
+            passwordField.setText("");
+            return;
+        }
 
-        if (success) {
+        User user = auth.getCurrentUser();
+        JFrame next;
 
-            User currentUser = auth.getCurrentUser();
+        if (user.getRole() == Role.ADMIN) {
 
-            if (currentUser.getRole() == Role.ADMIN) {
+            next = new AdminFrame(auth, studentManager, userFileManager,
+                    lecturers, sectionManager, registrationManager, courseManager);
 
-                AdminFrame adminFrame = new AdminFrame(
-                        auth,
-                        studentManager,
-                        userFileManager,
-                        lecturers
-                );
+        } else if (user instanceof Lecturer) {
 
-                dispose();
-                adminFrame.setVisible(true);
+            next = new LecturerFrame(auth, (Lecturer) user, sectionManager,
+                    registrationManager, studentManager, userFileManager, lecturers,
+                    courseManager);
 
-            } else {
+        } else if (user instanceof Student) {
 
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Login successful, but this dashboard is not available here."
-                );
-
-                auth.logout();
-            }
+            next = new StudentFrame(studentManager, (Student) user,
+                    sectionManager, registrationManager,
+                    () -> {
+                        auth.logout();
+                        showLogin(auth, studentManager, userFileManager, lecturers,
+                                sectionManager, registrationManager, courseManager);
+                    });
 
         } else {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Invalid username or password!",
-                    "Login Failed",
-                    JOptionPane.ERROR_MESSAGE
-            );
-
-            passwordField.setText("");
-        }
-    }
-
-    // =============== ROUNDED PANEL ===============
-
-    private class RoundedPanel extends JPanel {
-
-        private int radius;
-        private Color backgroundColor;
-
-        public RoundedPanel(int radius, Color color) {
-
-            this.radius = radius;
-            this.backgroundColor = color;
-            setOpaque(false);
+            auth.logout();
+            errorLabel.setText("This user type does not have a dashboard yet.");
+            return;
         }
 
-        @Override
-        protected void paintComponent(Graphics g) {
-
-            Graphics2D g2 = (Graphics2D) g.create();
-
-            g2.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON
-            );
-
-            g2.setColor(backgroundColor);
-
-            g2.fillRoundRect(
-                    0, 0, getWidth(), getHeight(),
-                    radius, radius
-            );
-
-            g2.dispose();
-
-            super.paintComponent(g);
-        }
+        dispose();
+        next.setVisible(true);
     }
 }

@@ -38,6 +38,14 @@ public class AuthenticationManager {
         boolean permissionMatches = currentUser.getPermissions().contains(requiredPermission);
         return roleMatches && permissionMatches;
     }
+    public boolean isUsernameTaken(String username, String ignoreId) {
+        for (User user : users) {
+            if (user.getUsername().equals(username) && !user.getUserId().equals(ignoreId)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     public User getCurrentUser() {
         return currentUser;

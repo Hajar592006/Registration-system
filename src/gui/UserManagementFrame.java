@@ -6,671 +6,513 @@ import java.awt.*;
 import java.util.List;
 
 import manager.AuthenticationManager;
+import manager.RegistrationManager;
+import manager.SectionManager;
 import manager.StudentManager;
 import service.UserFileManager;
 
-import model.Student;
 import model.Lecturer;
+import model.Section;
+import model.Student;
 import enums.Role;
 
 public class UserManagementFrame extends JFrame {
 
-    private AuthenticationManager auth;
-    private StudentManager studentManager;
-    private UserFileManager userFileManager;
-    private List<Lecturer> lecturers;
+    private final AuthenticationManager auth;
+    private final StudentManager studentManager;
+    private final UserFileManager userFileManager;
+    private final List<Lecturer> lecturers;
+    private final SectionManager sectionManager;         // optional (integrity checks)
+    private final RegistrationManager registrationManager; // optional (integrity checks)
 
     private JTable studentTable;
     private JTable lecturerTable;
-
     private DefaultTableModel studentModel;
     private DefaultTableModel lecturerModel;
 
-    private final Color NAVY = new Color(25, 38, 60);
-    private final Color BLUE = new Color(55, 105, 180);
-    private final Color BACKGROUND = new Color(244, 247, 252);
-    private final Color TEXT = new Color(35, 48, 68);
+    public UserManagementFrame(AuthenticationManager auth,
+                               StudentManager studentManager,
+                               UserFileManager userFileManager,
+                               List<Lecturer> lecturers) {
+        this(auth, studentManager, userFileManager, lecturers, null, null);
+    }
 
-    public UserManagementFrame(
-            AuthenticationManager auth,
-            StudentManager studentManager,
-            UserFileManager userFileManager,
-            List<Lecturer> lecturers) {
+    public UserManagementFrame(AuthenticationManager auth,
+                               StudentManager studentManager,
+                               UserFileManager userFileManager,
+                               List<Lecturer> lecturers,
+                               SectionManager sectionManager,
+                               RegistrationManager registrationManager) {
 
         this.auth = auth;
         this.studentManager = studentManager;
         this.userFileManager = userFileManager;
         this.lecturers = lecturers;
+        this.sectionManager = sectionManager;
+        this.registrationManager = registrationManager;
+
+        Theme.install();
 
         setTitle("User Management");
-        setSize(1050, 650);
-        setLocationRelativeTo(null);
+        setSize(1100, 700);
+        setMinimumSize(new Dimension(960, 600));
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setLocationRelativeTo(null);
 
-        JTabbedPane tabs = new JTabbedPane();
-
-        studentModel = new DefaultTableModel(
-                new String[]{"ID", "Name", "Email", "Phone",
-                        "Username", "Major"}, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-
-        lecturerModel = new DefaultTableModel(
-                new String[]{"ID", "Name", "Email", "Phone",
-                        "Username", "Role", "Department", "Title"}, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
+        studentModel = readOnlyModel("ID", "Name", "Email", "Phone", "Username", "Major");
+        lecturerModel = readOnlyModel("ID", "Name", "Email", "Phone", "Username",
+                "Role", "Department", "Title");
 
         studentTable = new JTable(studentModel);
         lecturerTable = new JTable(lecturerModel);
+        Theme.styleTable(studentTable);
+        Theme.styleTable(lecturerTable);
 
-        styleTable(studentTable);
-        styleTable(lecturerTable);
+        Theme.Tabs tabs = new Theme.Tabs();
+        tabs.addTab("Students", studentPanel());
+        tabs.addTab("Lecturers", lecturerPanel());
 
-        tabs.addTab("Students", createStudentPanel());
-        tabs.addTab("Lecturers", createLecturerPanel());
+        JPanel body = Theme.body(new BorderLayout(0, 14));
+        body.add(Theme.heading("Manage Users",
+                "Add, update, search and delete students and lecturers"),
+                BorderLayout.NORTH);
+        body.add(tabs, BorderLayout.CENTER);
 
-        add(tabs);
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(Theme.BACKGROUND);
+        root.add(Theme.headerBar("User Management", null), BorderLayout.NORTH);
+        root.add(body, BorderLayout.CENTER);
+        setContentPane(root);
 
+        Theme.refreshOnFocus(this, () -> {
+            refreshStudents();
+            refreshLecturers();
+        });
         refreshStudents();
         refreshLecturers();
     }
 
-    // ================= TABLE STYLE =================
-
-    private void styleTable(JTable table) {
-
-        table.setFont(new Font("Arial", Font.PLAIN, 13));
-        table.setRowHeight(30);
-        table.setSelectionBackground(new Color(222, 235, 255));
-        table.setSelectionForeground(TEXT);
-
-        table.getTableHeader().setFont(
-                new Font("Arial", Font.BOLD, 13));
-
-        table.getTableHeader().setBackground(NAVY);
-        table.getTableHeader().setForeground(Color.WHITE);
+    private DefaultTableModel readOnlyModel(String... columns) {
+        return new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
     }
 
-    // ================= STUDENT PANEL =================
+    // ===== Panels =====
 
-    private JPanel createStudentPanel() {
+    private JPanel studentPanel() {
+        JPanel card = Theme.card(new BorderLayout(0, 12));
+        card.add(Theme.scroll(studentTable), BorderLayout.CENTER);
 
-        JPanel panel = new JPanel(new BorderLayout(10, 15));
-        panel.setBackground(BACKGROUND);
-        panel.setBorder(
-                BorderFactory.createEmptyBorder(20, 20, 20, 20));
-
-        JLabel title = new JLabel("Manage Students");
-        title.setFont(new Font("Arial", Font.BOLD, 24));
-        title.setForeground(TEXT);
-
-        panel.add(title, BorderLayout.NORTH);
-
-        panel.add(new JScrollPane(studentTable), BorderLayout.CENTER);
-
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        buttons.setBackground(BACKGROUND);
-
-        JButton add = createButton("Add Student");
-        JButton update = createButton("Update Student");
-        JButton delete = createButton("Delete Student");
-        JButton search = createButton("Search by ID");
-        JButton refresh = createButton("View All");
-
-        buttons.add(add);
-        buttons.add(update);
-        buttons.add(delete);
-        buttons.add(search);
-        buttons.add(refresh);
-
-        panel.add(buttons, BorderLayout.SOUTH);
+        Theme.RoundedButton add = Theme.primary("Add Student");
+        Theme.RoundedButton update = Theme.primary("Update Student");
+        Theme.RoundedButton delete = Theme.danger("Delete Student");
+        Theme.RoundedButton search = Theme.secondary("Search by ID");
+        Theme.RoundedButton all = Theme.secondary("View All");
 
         add.addActionListener(e -> addStudent());
         update.addActionListener(e -> updateStudent());
         delete.addActionListener(e -> deleteStudent());
-        search.addActionListener(e -> searchStudent());
-        refresh.addActionListener(e -> refreshStudents());
+        search.addActionListener(e -> search(studentTable, studentModel, "Student"));
+        all.addActionListener(e -> refreshStudents());
 
-        return panel;
+        card.add(buttonRow(add, update, delete, search, all), BorderLayout.SOUTH);
+        return card;
     }
 
-    // ================= LECTURER PANEL =================
+    private JPanel lecturerPanel() {
+        JPanel card = Theme.card(new BorderLayout(0, 12));
+        card.add(Theme.scroll(lecturerTable), BorderLayout.CENTER);
 
-    private JPanel createLecturerPanel() {
-
-        JPanel panel = new JPanel(new BorderLayout(10, 15));
-        panel.setBackground(BACKGROUND);
-        panel.setBorder(
-                BorderFactory.createEmptyBorder(20, 20, 20, 20));
-
-        JLabel title = new JLabel("Manage Lecturers");
-        title.setFont(new Font("Arial", Font.BOLD, 24));
-        title.setForeground(TEXT);
-
-        panel.add(title, BorderLayout.NORTH);
-
-        panel.add(new JScrollPane(lecturerTable), BorderLayout.CENTER);
-
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        buttons.setBackground(BACKGROUND);
-
-        JButton add = createButton("Add Lecturer");
-        JButton update = createButton("Update Lecturer");
-        JButton delete = createButton("Delete Lecturer");
-        JButton search = createButton("Search by ID");
-        JButton refresh = createButton("View All");
-
-        buttons.add(add);
-        buttons.add(update);
-        buttons.add(delete);
-        buttons.add(search);
-        buttons.add(refresh);
-
-        panel.add(buttons, BorderLayout.SOUTH);
+        Theme.RoundedButton add = Theme.primary("Add Lecturer");
+        Theme.RoundedButton update = Theme.primary("Update Lecturer");
+        Theme.RoundedButton delete = Theme.danger("Delete Lecturer");
+        Theme.RoundedButton search = Theme.secondary("Search by ID");
+        Theme.RoundedButton all = Theme.secondary("View All");
 
         add.addActionListener(e -> addLecturer());
         update.addActionListener(e -> updateLecturer());
         delete.addActionListener(e -> deleteLecturer());
-        search.addActionListener(e -> searchLecturer());
-        refresh.addActionListener(e -> refreshLecturers());
+        search.addActionListener(e -> search(lecturerTable, lecturerModel, "Lecturer"));
+        all.addActionListener(e -> refreshLecturers());
 
-        return panel;
+        card.add(buttonRow(add, update, delete, search, all), BorderLayout.SOUTH);
+        return card;
     }
 
-    // ================= BUTTON STYLE =================
-
-    private JButton createButton(String text) {
-
-        JButton button = new JButton(text);
-
-        button.setFont(new Font("Arial", Font.BOLD, 12));
-        button.setForeground(Color.WHITE);
-        button.setBackground(BLUE);
-        button.setFocusPainted(false);
-        button.setBorderPainted(false);
-        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-
-        return button;
+    private JPanel buttonRow(JButton... buttons) {
+        return Theme.row(false, buttons);
     }
 
-    // ================= STUDENT OPERATIONS =================
+    // ===== Students =====
 
     private void addStudent() {
 
-        JTextField id = new JTextField();
-        JTextField name = new JTextField();
-        JTextField email = new JTextField();
-        JTextField phone = new JTextField();
-        JTextField username = new JTextField();
-        JTextField password = new JTextField();
-        JTextField major = new JTextField();
+        FormDialog dialog = new FormDialog(this, "Add Student", "Add");
+        JTextField id = dialog.addText("Student ID", "");
+        JTextField name = dialog.addText("Name", "");
+        JTextField email = dialog.addText("Email", "");
+        JTextField phone = dialog.addText("Phone", "");
+        JTextField username = dialog.addText("Username", "");
+        JPasswordField password = dialog.addPassword("Password", "");
+        JTextField major = dialog.addText("Major", "");
 
-        Object[] fields = {
-                "Student ID:", id,
-                "Name:", name,
-                "Email:", email,
-                "Phone:", phone,
-                "Username:", username,
-                "Password:", password,
-                "Major:", major
-        };
+        dialog.setValidator(() -> {
+            if (anyEmpty(id, name, email, phone, username, major)
+                    || password.getPassword().length == 0) {
+                return "Please fill all fields.";
+            }
+            if (idExists(id.getText().trim())) {
+                return "This ID already exists.";
+            }
+            if (usernameExists(username.getText().trim(), null)) {
+                return "This username is already used.";
+            }
+            return null;
+        });
 
-        int result = JOptionPane.showConfirmDialog(
-                this, fields, "Add Student",
-                JOptionPane.OK_CANCEL_OPTION);
-
-        if (result != JOptionPane.OK_OPTION) {
-            return;
-        }
-
-        if (isEmpty(id, name, email, phone,
-                username, password, major)) {
-            showError("Please fill all fields.");
-            return;
-        }
-
-        if (findStudent(id.getText().trim()) != null
-                || findLecturer(id.getText().trim()) != null) {
-            showError("This ID already exists.");
+        if (!dialog.showDialog()) {
             return;
         }
 
         Student student = new Student(
-                id.getText().trim(),
-                name.getText().trim(),
-                email.getText().trim(),
-                phone.getText().trim(),
-                username.getText().trim(),
-                password.getText(),
-                Role.STUDENT,
-                major.getText().trim()
-        );
+                id.getText().trim(), name.getText().trim(), email.getText().trim(),
+                phone.getText().trim(), username.getText().trim(),
+                new String(password.getPassword()), Role.STUDENT,
+                major.getText().trim());
 
         if (studentManager.addStudent(student)) {
             auth.addUser(student);
             refreshStudents();
-            showSuccess("Student added successfully.");
+            Dialogs.success(this, "Student added successfully.");
         } else {
-            showError("Could not add student.");
+            Dialogs.error(this, "Could not add student.");
         }
     }
 
+    /**
+     * Updates the existing Student object in place so the authentication list and
+     * the registrations keep pointing to the same, up to date object.
+     */
     private void updateStudent() {
 
         int row = studentTable.getSelectedRow();
-
         if (row == -1) {
-            showError("Please select a student first.");
+            Dialogs.error(this, "Please select a student first.");
             return;
         }
 
         String oldId = studentModel.getValueAt(row, 0).toString();
-        Student oldStudent = findStudent(oldId);
-
-        if (oldStudent == null) {
-            showError("Student not found.");
+        Student student = studentManager.findStudentById(oldId);
+        if (student == null) {
+            Dialogs.error(this, "Student not found.");
             return;
         }
 
-        JTextField id = new JTextField(oldStudent.getUserId());
-        JTextField name = new JTextField(oldStudent.getName());
-        JTextField email = new JTextField(oldStudent.getEmail());
-        JTextField phone = new JTextField(oldStudent.getPhone());
-        JTextField username = new JTextField(oldStudent.getUsername());
-        JTextField password = new JTextField(oldStudent.getPassword());
-        JTextField major = new JTextField(oldStudent.getMajor());
-
+        FormDialog dialog = new FormDialog(this, "Update Student", "Save");
+        JTextField id = dialog.addText("Student ID", student.getUserId());
+        JTextField name = dialog.addText("Name", student.getName());
+        JTextField email = dialog.addText("Email", student.getEmail());
+        JTextField phone = dialog.addText("Phone", student.getPhone());
+        JTextField username = dialog.addText("Username", student.getUsername());
+        JPasswordField password = dialog.addPassword("Password", student.getPassword());
+        JTextField major = dialog.addText("Major", student.getMajor());
         id.setEditable(false);
 
-        Object[] fields = {
-                "Student ID:", id,
-                "Name:", name,
-                "Email:", email,
-                "Phone:", phone,
-                "Username:", username,
-                "Password:", password,
-                "Major:", major
-        };
+        dialog.setValidator(() -> {
+            if (anyEmpty(name, email, phone, username, major)
+                    || password.getPassword().length == 0) {
+                return "Please fill all fields.";
+            }
+            if (usernameExists(username.getText().trim(), oldId)) {
+                return "This username is already used.";
+            }
+            return null;
+        });
 
-        int result = JOptionPane.showConfirmDialog(
-                this, fields, "Update Student",
-                JOptionPane.OK_CANCEL_OPTION);
-
-        if (result != JOptionPane.OK_OPTION) {
+        if (!dialog.showDialog()) {
             return;
         }
 
-        if (isEmpty(name, email, phone, username, password, major)) {
-            showError("Please fill all fields.");
-            return;
-        }
+        student.updatePersonalInfo(
+                name.getText().trim(), email.getText().trim(), phone.getText().trim(),
+                username.getText().trim(), new String(password.getPassword()));
+        student.setMajor(major.getText().trim());
+        studentManager.WriteToFile();
 
-        Student updated = new Student(
-                oldId,
-                name.getText().trim(),
-                email.getText().trim(),
-                phone.getText().trim(),
-                username.getText().trim(),
-                password.getText(),
-                Role.STUDENT,
-                major.getText().trim()
-        );
-
-        if (studentManager.updateStudent(oldId, updated)) {
-            auth.updateUser(oldId, updated);
-            refreshStudents();
-            showSuccess("Student updated successfully.");
-        } else {
-            showError("Could not update student.");
-        }
+        refreshStudents();
+        Dialogs.success(this, "Student updated successfully.");
     }
 
     private void deleteStudent() {
 
         int row = studentTable.getSelectedRow();
-
         if (row == -1) {
-            showError("Please select a student first.");
+            Dialogs.error(this, "Please select a student first.");
             return;
         }
 
         String id = studentModel.getValueAt(row, 0).toString();
-
-        int choice = JOptionPane.showConfirmDialog(
-                this,
-                "Are you sure you want to delete this student?",
-                "Confirm Delete",
-                JOptionPane.YES_NO_OPTION);
-
-        if (choice == JOptionPane.YES_OPTION) {
-
-            if (studentManager.deleteStudent(id)) {
-                auth.removeUser(id);
-                refreshStudents();
-                showSuccess("Student deleted successfully.");
-            } else {
-                showError("Could not delete student.");
-            }
-        }
-    }
-
-    private void searchStudent() {
-
-        String id = JOptionPane.showInputDialog(
-                this, "Enter Student ID:");
-
-        if (id == null || id.trim().isEmpty()) {
+        Student student = studentManager.findStudentById(id);
+        if (student == null) {
+            Dialogs.error(this, "Student not found.");
             return;
         }
 
-        for (int i = 0; i < studentModel.getRowCount(); i++) {
-            if (studentModel.getValueAt(i, 0)
-                    .toString().equalsIgnoreCase(id.trim())) {
-
-                studentTable.setRowSelectionInterval(i, i);
-                studentTable.scrollRectToVisible(
-                        studentTable.getCellRect(i, 0, true));
-                return;
-            }
+        // Registrations of a deleted student would be lost at the next reload.
+        if (registrationManager != null
+                && !registrationManager.getStudentSections(student).isEmpty()) {
+            Dialogs.error(this, "This student is registered in "
+                    + registrationManager.getStudentSections(student).size()
+                    + " section(s). Drop them first.");
+            return;
         }
 
-        showError("Student not found.");
+        if (!Dialogs.confirm(this, "Confirm Delete",
+                "Are you sure you want to delete student " + id + "?")) {
+            return;
+        }
+
+        if (studentManager.deleteStudent(id)) {
+            auth.removeUser(id);
+            refreshStudents();
+            Dialogs.success(this, "Student deleted successfully.");
+        } else {
+            Dialogs.error(this, "Could not delete student.");
+        }
     }
 
     private void refreshStudents() {
-
+        int selected = studentTable.getSelectedRow();
         studentModel.setRowCount(0);
 
         for (Student s : studentManager.getStudents()) {
             studentModel.addRow(new Object[]{
-                    s.getUserId(),
-                    s.getName(),
-                    s.getEmail(),
-                    s.getPhone(),
-                    s.getUsername(),
-                    s.getMajor()
-            });
+                    s.getUserId(), s.getName(), s.getEmail(), s.getPhone(),
+                    s.getUsername(), s.getMajor()});
+        }
+
+        if (selected >= 0 && selected < studentModel.getRowCount()) {
+            studentTable.setRowSelectionInterval(selected, selected);
         }
     }
 
-    // ================= LECTURER OPERATIONS =================
+    // ===== Lecturers =====
 
     private void addLecturer() {
 
-        JTextField id = new JTextField();
-        JTextField name = new JTextField();
-        JTextField email = new JTextField();
-        JTextField phone = new JTextField();
-        JTextField username = new JTextField();
-        JTextField password = new JTextField();
-        JTextField department = new JTextField();
-        JTextField title = new JTextField();
+        FormDialog dialog = new FormDialog(this, "Add Lecturer", "Add");
+        JTextField id = dialog.addText("Lecturer ID", "");
+        JTextField name = dialog.addText("Name", "");
+        JTextField email = dialog.addText("Email", "");
+        JTextField phone = dialog.addText("Phone", "");
+        JTextField username = dialog.addText("Username", "");
+        JPasswordField password = dialog.addPassword("Password", "");
+        JComboBox<Role> role = dialog.addCombo("Role",
+                new Role[]{Role.DOCTOR, Role.TEACHING_ASSISTANT}, Role.DOCTOR);
+        JTextField department = dialog.addText("Department", "");
+        JTextField title = dialog.addText("Title", "");
 
-        JComboBox<Role> role = new JComboBox<>(
-                new Role[]{
-                        Role.DOCTOR,
-                        Role.TEACHING_ASSISTANT
-                });
+        dialog.setValidator(() -> {
+            if (anyEmpty(id, name, email, phone, username, department, title)
+                    || password.getPassword().length == 0) {
+                return "Please fill all fields.";
+            }
+            if (idExists(id.getText().trim())) {
+                return "This ID already exists.";
+            }
+            if (usernameExists(username.getText().trim(), null)) {
+                return "This username is already used.";
+            }
+            return null;
+        });
 
-        Object[] fields = {
-                "Lecturer ID:", id,
-                "Name:", name,
-                "Email:", email,
-                "Phone:", phone,
-                "Username:", username,
-                "Password:", password,
-                "Role:", role,
-                "Department:", department,
-                "Title:", title
-        };
-
-        int result = JOptionPane.showConfirmDialog(
-                this, fields, "Add Lecturer",
-                JOptionPane.OK_CANCEL_OPTION);
-
-        if (result != JOptionPane.OK_OPTION) {
-            return;
-        }
-
-        if (isEmpty(id, name, email, phone, username,
-                password, department, title)) {
-            showError("Please fill all fields.");
-            return;
-        }
-
-        if (findStudent(id.getText().trim()) != null
-                || findLecturer(id.getText().trim()) != null) {
-            showError("This ID already exists.");
+        if (!dialog.showDialog()) {
             return;
         }
 
         Lecturer lecturer = new Lecturer(
-                id.getText().trim(),
-                name.getText().trim(),
-                email.getText().trim(),
-                phone.getText().trim(),
-                username.getText().trim(),
-                password.getText(),
-                (Role) role.getSelectedItem(),
-                department.getText().trim(),
-                title.getText().trim()
-        );
+                id.getText().trim(), name.getText().trim(), email.getText().trim(),
+                phone.getText().trim(), username.getText().trim(),
+                new String(password.getPassword()), (Role) role.getSelectedItem(),
+                department.getText().trim(), title.getText().trim());
 
         lecturers.add(lecturer);
         userFileManager.saveLecturers(lecturers);
         auth.addUser(lecturer);
 
         refreshLecturers();
-        showSuccess("Lecturer added successfully.");
+        Dialogs.success(this, "Lecturer added successfully.");
     }
 
+    /** In place update (the role is fixed once the lecturer is created). */
     private void updateLecturer() {
 
         int row = lecturerTable.getSelectedRow();
-
         if (row == -1) {
-            showError("Please select a lecturer first.");
+            Dialogs.error(this, "Please select a lecturer first.");
             return;
         }
 
         String oldId = lecturerModel.getValueAt(row, 0).toString();
-        Lecturer old = findLecturer(oldId);
-
-        if (old == null) {
-            showError("Lecturer not found.");
+        Lecturer lecturer = findLecturer(oldId);
+        if (lecturer == null) {
+            Dialogs.error(this, "Lecturer not found.");
             return;
         }
 
-        JTextField id = new JTextField(old.getUserId());
-        JTextField name = new JTextField(old.getName());
-        JTextField email = new JTextField(old.getEmail());
-        JTextField phone = new JTextField(old.getPhone());
-        JTextField username = new JTextField(old.getUsername());
-        JTextField password = new JTextField(old.getPassword());
-        JTextField department = new JTextField(old.getDepartment());
-        JTextField title = new JTextField(old.getTitle());
-
-        JComboBox<Role> role = new JComboBox<>(
-                new Role[]{
-                        Role.DOCTOR,
-                        Role.TEACHING_ASSISTANT
-                });
-
-        role.setSelectedItem(old.getRole());
+        FormDialog dialog = new FormDialog(this, "Update Lecturer", "Save");
+        JTextField id = dialog.addText("Lecturer ID", lecturer.getUserId());
+        JTextField name = dialog.addText("Name", lecturer.getName());
+        JTextField email = dialog.addText("Email", lecturer.getEmail());
+        JTextField phone = dialog.addText("Phone", lecturer.getPhone());
+        JTextField username = dialog.addText("Username", lecturer.getUsername());
+        JPasswordField password = dialog.addPassword("Password", lecturer.getPassword());
+        JComboBox<Role> role = dialog.addCombo("Role",
+                new Role[]{Role.DOCTOR, Role.TEACHING_ASSISTANT}, lecturer.getRole());
+        JTextField department = dialog.addText("Department", lecturer.getDepartment());
+        JTextField title = dialog.addText("Title", lecturer.getTitle());
         id.setEditable(false);
+        role.setEnabled(false);
 
-        Object[] fields = {
-                "Lecturer ID:", id,
-                "Name:", name,
-                "Email:", email,
-                "Phone:", phone,
-                "Username:", username,
-                "Password:", password,
-                "Role:", role,
-                "Department:", department,
-                "Title:", title
-        };
+        dialog.setValidator(() -> {
+            if (anyEmpty(name, email, phone, username, department, title)
+                    || password.getPassword().length == 0) {
+                return "Please fill all fields.";
+            }
+            if (usernameExists(username.getText().trim(), oldId)) {
+                return "This username is already used.";
+            }
+            return null;
+        });
 
-        int result = JOptionPane.showConfirmDialog(
-                this, fields, "Update Lecturer",
-                JOptionPane.OK_CANCEL_OPTION);
-
-        if (result != JOptionPane.OK_OPTION) {
+        if (!dialog.showDialog()) {
             return;
         }
 
-        if (isEmpty(name, email, phone, username,
-                password, department, title)) {
-            showError("Please fill all fields.");
-            return;
-        }
-
-        Lecturer updated = new Lecturer(
-                oldId,
-                name.getText().trim(),
-                email.getText().trim(),
-                phone.getText().trim(),
-                username.getText().trim(),
-                password.getText(),
-                (Role) role.getSelectedItem(),
-                department.getText().trim(),
-                title.getText().trim()
-        );
-
-        int index = lecturers.indexOf(old);
-        lecturers.set(index, updated);
-
+        lecturer.updatePersonalInfo(
+                name.getText().trim(), email.getText().trim(), phone.getText().trim(),
+                username.getText().trim(), new String(password.getPassword()));
+        lecturer.setDepartment(department.getText().trim());
+        lecturer.setTitle(title.getText().trim());
         userFileManager.saveLecturers(lecturers);
-        auth.updateUser(oldId, updated);
 
         refreshLecturers();
-        showSuccess("Lecturer updated successfully.");
+        Dialogs.success(this, "Lecturer updated successfully.");
     }
 
     private void deleteLecturer() {
 
         int row = lecturerTable.getSelectedRow();
-
         if (row == -1) {
-            showError("Please select a lecturer first.");
+            Dialogs.error(this, "Please select a lecturer first.");
             return;
         }
 
         String id = lecturerModel.getValueAt(row, 0).toString();
-
-        int choice = JOptionPane.showConfirmDialog(
-                this,
-                "Are you sure you want to delete this lecturer?",
-                "Confirm Delete",
-                JOptionPane.YES_NO_OPTION);
-
-        if (choice == JOptionPane.YES_OPTION) {
-
-            Lecturer lecturer = findLecturer(id);
-
-            if (lecturer != null) {
-                lecturers.remove(lecturer);
-                userFileManager.saveLecturers(lecturers);
-                auth.removeUser(id);
-
-                refreshLecturers();
-                showSuccess("Lecturer deleted successfully.");
-            }
-        }
-    }
-
-    private void searchLecturer() {
-
-        String id = JOptionPane.showInputDialog(
-                this, "Enter Lecturer ID:");
-
-        if (id == null || id.trim().isEmpty()) {
+        Lecturer lecturer = findLecturer(id);
+        if (lecturer == null) {
+            Dialogs.error(this, "Lecturer not found.");
             return;
         }
 
-        for (int i = 0; i < lecturerModel.getRowCount(); i++) {
-            if (lecturerModel.getValueAt(i, 0)
-                    .toString().equalsIgnoreCase(id.trim())) {
-
-                lecturerTable.setRowSelectionInterval(i, i);
-                lecturerTable.scrollRectToVisible(
-                        lecturerTable.getCellRect(i, 0, true));
-                return;
+        // Sections of a deleted lecturer would be lost at the next reload.
+        if (sectionManager != null) {
+            for (Section s : sectionManager.getAllSections()) {
+                if (s.getLecturer() != null && s.getLecturer().getUserId().equals(id)) {
+                    Dialogs.error(this, "This lecturer teaches section "
+                            + s.getSectionId() + ". Reassign or delete that section first.");
+                    return;
+                }
             }
         }
 
-        showError("Lecturer not found.");
+        if (!Dialogs.confirm(this, "Confirm Delete",
+                "Are you sure you want to delete lecturer " + id + "?")) {
+            return;
+        }
+
+        lecturers.remove(lecturer);
+        userFileManager.saveLecturers(lecturers);
+        auth.removeUser(id);
+
+        refreshLecturers();
+        Dialogs.success(this, "Lecturer deleted successfully.");
     }
 
     private void refreshLecturers() {
-
+        int selected = lecturerTable.getSelectedRow();
         lecturerModel.setRowCount(0);
 
         for (Lecturer l : lecturers) {
             lecturerModel.addRow(new Object[]{
-                    l.getUserId(),
-                    l.getName(),
-                    l.getEmail(),
-                    l.getPhone(),
-                    l.getUsername(),
-                    l.getRole(),
-                    l.getDepartment(),
-                    l.getTitle()
-            });
+                    l.getUserId(), l.getName(), l.getEmail(), l.getPhone(),
+                    l.getUsername(), l.getRole(), l.getDepartment(), l.getTitle()});
+        }
+
+        if (selected >= 0 && selected < lecturerModel.getRowCount()) {
+            lecturerTable.setRowSelectionInterval(selected, selected);
         }
     }
 
-    // ================= HELPER METHODS =================
+    // ===== Helpers =====
 
-    private Student findStudent(String id) {
+    private void search(JTable table, DefaultTableModel model, String what) {
 
-        for (Student s : studentManager.getStudents()) {
-            if (s.getUserId().equals(id)) {
-                return s;
+        String id = Dialogs.input(this, "Search", "Enter " + what + " ID:");
+        if (id == null || id.isEmpty()) {
+            return;
+        }
+
+        for (int i = 0; i < model.getRowCount(); i++) {
+            if (model.getValueAt(i, 0).toString().equalsIgnoreCase(id)) {
+                table.setRowSelectionInterval(i, i);
+                table.scrollRectToVisible(table.getCellRect(i, 0, true));
+                return;
             }
         }
 
-        return null;
+        Dialogs.error(this, what + " not found.");
     }
 
     private Lecturer findLecturer(String id) {
-
         for (Lecturer l : lecturers) {
             if (l.getUserId().equals(id)) {
                 return l;
             }
         }
-
         return null;
     }
 
-    private boolean isEmpty(JTextField... fields) {
+    /** IDs must be unique across students and lecturers. */
+    private boolean idExists(String id) {
+        return studentManager.findStudentById(id) != null || findLecturer(id) != null;
+    }
 
-        for (JTextField field : fields) {
-            if (field.getText().trim().isEmpty()) {
+    /** Usernames must be unique (the login picks the first match). */
+    private boolean usernameExists(String username, String ignoreId) {
+        for (Student s : studentManager.getStudents()) {
+            if (s.getUsername().equals(username) && !s.getUserId().equals(ignoreId)) {
                 return true;
             }
         }
-
+        for (Lecturer l : lecturers) {
+            if (l.getUsername().equals(username) && !l.getUserId().equals(ignoreId)) {
+                return true;
+            }
+        }
         return false;
     }
 
-    private void showError(String message) {
-        JOptionPane.showMessageDialog(
-                this, message, "Error",
-                JOptionPane.ERROR_MESSAGE);
-    }
-
-    private void showSuccess(String message) {
-        JOptionPane.showMessageDialog(
-                this, message, "Success",
-                JOptionPane.INFORMATION_MESSAGE);
+    private boolean anyEmpty(JTextField... fields) {
+        for (JTextField f : fields) {
+            if (f.getText().trim().isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 }

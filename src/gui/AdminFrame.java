@@ -1,350 +1,254 @@
-
 package gui;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.event.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 
 import manager.AuthenticationManager;
+import manager.CourseManager;
+import manager.RegistrationManager;
+import manager.SectionManager;
 import manager.StudentManager;
+
 import service.UserFileManager;
 
-import model.User;
 import model.Lecturer;
+import model.Registration;
+import model.User;
+
+import enums.Permission;
+import enums.RegistrationStatus;
 import enums.Role;
 
 public class AdminFrame extends JFrame {
 
-    private AuthenticationManager auth;
-    private StudentManager studentManager;
-    private UserFileManager userFileManager;
-    private List<Lecturer> lecturers;
+    private final AuthenticationManager auth;
+    private final StudentManager studentManager;
+    private final UserFileManager userFileManager;
+    private final List<Lecturer> lecturers;
+    private final SectionManager sectionManager;
+    private final RegistrationManager registrationManager;
+    private final CourseManager courseManager;
 
-    private JPanel contentPanel;
+    /** Child windows that are currently open (one per module). */
+    private final Map<String, JFrame> openWindows = new LinkedHashMap<>();
 
-    private final Color NAVY = new Color(25, 38, 60);
-    private final Color BLUE = new Color(55, 105, 180);
-    private final Color BACKGROUND = new Color(244, 247, 252);
-    private final Color TEXT = new Color(35, 48, 68);
+    private JLabel studentsStat;
+    private JLabel lecturersStat;
+    private JLabel coursesStat;
+    private JLabel sectionsStat;
+    private JLabel registrationsStat;
 
-    public AdminFrame(
-            AuthenticationManager auth,
-            StudentManager studentManager,
-            UserFileManager userFileManager,
-            List<Lecturer> lecturers) {
+    private boolean denied = false;
+
+    /** Legacy constructor (no CourseManager) - kept for compatibility. */
+    public AdminFrame(AuthenticationManager auth,
+                      StudentManager studentManager,
+                      UserFileManager userFileManager,
+                      List<Lecturer> lecturers,
+                      SectionManager sectionManager,
+                      RegistrationManager registrationManager) {
+        this(auth, studentManager, userFileManager, lecturers,
+                sectionManager, registrationManager, new CourseManager());
+    }
+
+    public AdminFrame(AuthenticationManager auth,
+                      StudentManager studentManager,
+                      UserFileManager userFileManager,
+                      List<Lecturer> lecturers,
+                      SectionManager sectionManager,
+                      RegistrationManager registrationManager,
+                      CourseManager courseManager) {
 
         this.auth = auth;
         this.studentManager = studentManager;
         this.userFileManager = userFileManager;
         this.lecturers = lecturers;
+        this.sectionManager = sectionManager;
+        this.registrationManager = registrationManager;
+        this.courseManager = courseManager;
 
-        User currentUser = auth.getCurrentUser();
+        User current = auth.getCurrentUser();
 
-        if (currentUser == null || currentUser.getRole() != Role.ADMIN) {
-
-            JOptionPane.showMessageDialog(
-                    null,
-                    "Access Denied: Admin only!"
-            );
-
+        if (current == null || current.getRole() != Role.ADMIN
+                || !auth.checkRoleAndPermissions(Role.ADMIN, Permission.MANAGE_USERS)) {
+            denied = true;
+            Dialogs.error(null, "Access Denied: Admin only!");
             auth.logout();
             dispose();
             return;
         }
 
+        Theme.install();
+
         setTitle("University Registration System - Admin");
         setSize(1100, 700);
-        setMinimumSize(new Dimension(900, 600));
+        setMinimumSize(new Dimension(980, 640));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
         JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(BACKGROUND);
+        root.setBackground(Theme.BACKGROUND);
+        root.add(buildSidebar(), BorderLayout.WEST);
+        root.add(buildContent(current), BorderLayout.CENTER);
+        setContentPane(root);
 
-        // ================= SIDEBAR =================
+        Theme.refreshOnFocus(this, this::refreshStats);
+        refreshStats();
+    }
 
-        JPanel sidebar = new JPanel();
-        sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
-        sidebar.setBackground(NAVY);
-        sidebar.setPreferredSize(new Dimension(245, 0));
-        sidebar.setBorder(
-                BorderFactory.createEmptyBorder(30, 17, 25, 17)
-        );
+    @Override
+    public void setVisible(boolean visible) {
+        if (denied) {
+            return;
+        }
+        super.setVisible(visible);
+    }
 
-        JLabel logo = new JLabel(
-                "<html><center>UNIVERSITY<br>REGISTRATION<br>SYSTEM</center></html>"
-        );
+    // ===== Sidebar =====
 
-        logo.setFont(new Font("Arial", Font.BOLD, 19));
-        logo.setForeground(Color.WHITE);
-        logo.setAlignmentX(Component.CENTER_ALIGNMENT);
+    private JPanel buildSidebar() {
 
-        sidebar.add(logo);
-        sidebar.add(Box.createVerticalStrut(45));
+        JPanel sidebar = Theme.sidebar("UNIVERSITY\nREGISTRATION\nSYSTEM", 245);
 
-        JButton usersButton = createMenuButton("User Management");
-        JButton coursesButton = createMenuButton("Course Management");
-        JButton sectionsButton = createMenuButton("Section Management");
-        JButton reportsButton = createMenuButton("Reports");
+        Theme.RoundedButton users = Theme.sidebar("User Management");
+        Theme.RoundedButton courses = Theme.sidebar("Course Management");
+        Theme.RoundedButton sections = Theme.sidebar("Section Management");
+        Theme.RoundedButton registrations = Theme.sidebar("Registrations");
+        Theme.RoundedButton reports = Theme.sidebar("Reports");
+        Theme.RoundedButton logout = Theme.danger("Logout");
+        logout.setAlignmentX(Component.LEFT_ALIGNMENT);
+        logout.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
 
-        sidebar.add(usersButton);
-        sidebar.add(Box.createVerticalStrut(13));
-        sidebar.add(coursesButton);
-        sidebar.add(Box.createVerticalStrut(13));
-        sidebar.add(sectionsButton);
-        sidebar.add(Box.createVerticalStrut(13));
-        sidebar.add(reportsButton);
+        users.addActionListener(e -> openUsers());
+        courses.addActionListener(e -> openCourses());
+        sections.addActionListener(e -> openSections());
+        registrations.addActionListener(e -> openRegistrations());
+        reports.addActionListener(e -> openReports());
+        logout.addActionListener(e -> logout());
+
+        JButton[] items = {users, courses, sections, registrations, reports};
+        for (int i = 0; i < items.length; i++) {
+            if (i > 0) {
+                sidebar.add(Box.createVerticalStrut(10));
+            }
+            sidebar.add(items[i]);
+        }
 
         sidebar.add(Box.createVerticalGlue());
+        sidebar.add(logout);
+        return sidebar;
+    }
 
-        JButton logoutButton = createMenuButton("Logout");
-        logoutButton.setBackground(new Color(170, 65, 75));
+    // ===== Content =====
 
-        sidebar.add(logoutButton);
+    private JPanel buildContent(User current) {
 
-        // ================= MAIN CONTENT =================
-
-        contentPanel = new JPanel(new BorderLayout(0, 30));
-        contentPanel.setBackground(BACKGROUND);
-        contentPanel.setBorder(
-                BorderFactory.createEmptyBorder(35, 40, 35, 40)
-        );
+        JPanel content = new JPanel(new BorderLayout(0, 28));
+        content.setBackground(Theme.BACKGROUND);
+        content.setBorder(new EmptyBorder(32, 38, 32, 38));
 
         // Header
-
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
 
-        JPanel heading = new JPanel();
-        heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
-        heading.setOpaque(false);
+        JLabel welcome = new JLabel("Welcome, " + current.getName() + "!");
+        welcome.setFont(Theme.FONT_TITLE);
+        welcome.setForeground(Theme.TEXT);
 
-        JLabel welcome = new JLabel(
-                "Welcome, " + currentUser.getName() + "!"
-        );
+        JLabel subtitle = Theme.hint("University Course Registration System");
 
-        welcome.setFont(new Font("Arial", Font.BOLD, 30));
-        welcome.setForeground(TEXT);
+        JPanel titles = new JPanel();
+        titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
+        titles.setOpaque(false);
+        titles.add(welcome);
+        titles.add(Box.createVerticalStrut(6));
+        titles.add(subtitle);
 
-        JLabel subtitle = new JLabel(
-                "University Course Registration System"
-        );
-
-        subtitle.setFont(new Font("Arial", Font.PLAIN, 15));
-        subtitle.setForeground(new Color(120, 130, 145));
-
-        heading.add(welcome);
-        heading.add(Box.createVerticalStrut(8));
-        heading.add(subtitle);
-
-        JLabel roleLabel = new JLabel(" ADMIN ");
-        roleLabel.setOpaque(true);
-        roleLabel.setBackground(new Color(222, 235, 255));
-        roleLabel.setForeground(BLUE);
-        roleLabel.setFont(new Font("Arial", Font.BOLD, 14));
-        roleLabel.setBorder(
-                BorderFactory.createEmptyBorder(10, 16, 10, 16)
-        );
-
-        header.add(heading, BorderLayout.WEST);
-        header.add(roleLabel, BorderLayout.EAST);
+        header.add(titles, BorderLayout.WEST);
+        header.add(Theme.centered(Theme.badge("ADMIN", Theme.PRIMARY)), BorderLayout.EAST);
 
         // Cards
-
-        JPanel cards = new JPanel(new GridLayout(2, 2, 22, 22));
+        JPanel cards = new JPanel(new GridLayout(2, 3, 20, 20));
         cards.setOpaque(false);
 
-        cards.add(createCard(
-                "01",
-                "User Management",
-                "Manage students and lecturers",
-                new Color(65, 125, 210),
-                () -> openUserManagement()
-        ));
+        cards.add(moduleCard("01", "User Management",
+                "Add, update and delete students and lecturers",
+                Theme.ACCENT_BLUE, this::openUsers));
 
-        cards.add(createCard(
-                "02",
-                "Course Management",
+        cards.add(moduleCard("02", "Course Management",
                 "Add, update, delete and search courses",
-                new Color(35, 160, 125),
-                () -> showModule(
-                        "Course Management",
-                        "Manage university courses."
-                )
-        ));
+                Theme.ACCENT_GREEN, this::openCourses));
 
-        cards.add(createCard(
-                "03",
-                "Section Management",
-                "Create sections and assign lecturers",
-                new Color(145, 105, 205),
-                () -> showModule(
-                        "Section Management",
-                        "Create sections, assign lecturers and set capacity."
-                )
-        ));
+        cards.add(moduleCard("03", "Section Management",
+                "Create sections, assign lecturers and set capacity",
+                Theme.ACCENT_PURPLE, this::openSections));
 
-        cards.add(createCard(
-                "04",
-                "Reports",
-                "View enrollment and registration reports",
-                new Color(220, 155, 55),
-                () -> showModule(
-                        "Reports",
-                        "View registered students and course enrollment."
-                )
-        ));
+        cards.add(moduleCard("04", "Registrations",
+                "Register or drop students from sections",
+                Theme.PRIMARY, this::openRegistrations));
 
-        contentPanel.add(header, BorderLayout.NORTH);
-        contentPanel.add(cards, BorderLayout.CENTER);
+        cards.add(moduleCard("05", "Reports",
+                "Enrollment and registration reports",
+                Theme.ACCENT_GOLD, this::openReports));
 
-        // ================= BUTTON ACTIONS =================
+        cards.add(statsCard());
 
-        usersButton.addActionListener(e -> openUserManagement());
-
-        coursesButton.addActionListener(e ->
-                showModule(
-                        "Course Management",
-                        "Manage university courses."
-                )
-        );
-
-        sectionsButton.addActionListener(e ->
-                showModule(
-                        "Section Management",
-                        "Create sections, assign lecturers and set capacity."
-                )
-        );
-
-        reportsButton.addActionListener(e ->
-                showModule(
-                        "Reports",
-                        "View registered students and course enrollment."
-                )
-        );
-
-        logoutButton.addActionListener(e -> logout());
-
-        root.add(sidebar, BorderLayout.WEST);
-        root.add(contentPanel, BorderLayout.CENTER);
-
-        add(root);
+        content.add(header, BorderLayout.NORTH);
+        content.add(cards, BorderLayout.CENTER);
+        return content;
     }
 
-    // ================= OPEN USER MANAGEMENT =================
+    private JPanel moduleCard(String number, String title, String description,
+                              Color accent, Runnable action) {
 
-    private void openUserManagement() {
+        Theme.RoundedPanel card = new Theme.RoundedPanel(20, Theme.WHITE);
+        card.setLayout(new BorderLayout(0, 12));
+        card.setBorder(new EmptyBorder(24, 24, 24, 24));
 
-        UserManagementFrame frame = new UserManagementFrame(
-                auth,
-                studentManager,
-                userFileManager,
-                lecturers
-        );
+        JLabel num = new JLabel(number);
+        num.setFont(Theme.FONT_BOLD);
+        num.setForeground(accent);
 
-        frame.setVisible(true);
-    }
+        JLabel name = new JLabel(title);
+        name.setFont(new Font("Arial", Font.BOLD, 19));
+        name.setForeground(Theme.TEXT);
 
-    // ================= MENU BUTTON =================
+        JTextArea desc = Theme.wrapText(description, Theme.TEXT_SECONDARY);
 
-    private JButton createMenuButton(String text) {
+        JPanel text = new JPanel();
+        text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
+        text.setOpaque(false);
+        name.setAlignmentX(Component.LEFT_ALIGNMENT);
+        desc.setAlignmentX(Component.LEFT_ALIGNMENT);
+        text.add(name);
+        text.add(Box.createVerticalStrut(10));
+        text.add(desc);
 
-        JButton button = new JButton(text);
-
-        button.setFont(new Font("Arial", Font.BOLD, 14));
-        button.setForeground(Color.WHITE);
-        button.setBackground(new Color(43, 59, 82));
-
-        button.setFocusPainted(false);
-        button.setBorderPainted(false);
-        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        button.setMaximumSize(new Dimension(220, 52));
-        button.setPreferredSize(new Dimension(210, 52));
-        button.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        button.addMouseListener(new MouseAdapter() {
-
-            public void mouseEntered(MouseEvent e) {
-                button.setBackground(BLUE);
-            }
-
-            public void mouseExited(MouseEvent e) {
-
-                if (!text.equals("Logout")) {
-                    button.setBackground(new Color(43, 59, 82));
-                }
-            }
-        });
-
-        return button;
-    }
-
-    // ================= DASHBOARD CARD =================
-
-    private JPanel createCard(
-            String number,
-            String title,
-            String description,
-            Color accent,
-            Runnable action) {
-
-        RoundedPanel card = new RoundedPanel(22, Color.WHITE);
-
-        card.setLayout(new BorderLayout(10, 15));
-        card.setBorder(
-                BorderFactory.createEmptyBorder(25, 25, 25, 25)
-        );
-
-        JLabel numberLabel = new JLabel(number);
-        numberLabel.setFont(new Font("Arial", Font.BOLD, 15));
-        numberLabel.setForeground(accent);
-
-        JLabel titleLabel = new JLabel(title);
-        titleLabel.setFont(new Font("Arial", Font.BOLD, 20));
-        titleLabel.setForeground(TEXT);
-
-        JLabel descriptionLabel = new JLabel(
-                "<html>" + description + "</html>"
-        );
-
-        descriptionLabel.setFont(
-                new Font("Arial", Font.PLAIN, 14)
-        );
-
-        descriptionLabel.setForeground(
-                new Color(120, 130, 145)
-        );
-
-        JPanel top = new JPanel(new BorderLayout());
-        top.setOpaque(false);
-        top.add(numberLabel, BorderLayout.WEST);
-
-        JPanel textPanel = new JPanel();
-        textPanel.setLayout(new BoxLayout(textPanel, BoxLayout.Y_AXIS));
-        textPanel.setOpaque(false);
-
-        textPanel.add(titleLabel);
-        textPanel.add(Box.createVerticalStrut(13));
-        textPanel.add(descriptionLabel);
-
-        card.add(top, BorderLayout.NORTH);
-        card.add(textPanel, BorderLayout.CENTER);
-
+        card.add(num, BorderLayout.NORTH);
+        card.add(text, BorderLayout.CENTER);
         card.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         card.addMouseListener(new MouseAdapter() {
-
+            @Override
             public void mouseEntered(MouseEvent e) {
-                card.setBackground(new Color(238, 244, 253));
+                card.setBackground(Theme.TINT);
                 card.repaint();
             }
 
+            @Override
             public void mouseExited(MouseEvent e) {
-                card.setBackground(Color.WHITE);
+                card.setBackground(Theme.WHITE);
                 card.repaint();
             }
 
+            @Override
             public void mouseClicked(MouseEvent e) {
                 action.run();
             }
@@ -353,143 +257,125 @@ public class AdminFrame extends JFrame {
         return card;
     }
 
-    // ================= MODULE PAGE =================
+    private JPanel statsCard() {
 
-    private void showModule(String title, String description) {
+        Theme.RoundedPanel card = new Theme.RoundedPanel(20, Theme.NAVY, false);
+        card.setLayout(new BorderLayout(0, 14));
+        card.setBorder(new EmptyBorder(24, 24, 24, 24));
 
-        contentPanel.removeAll();
+        JLabel title = new JLabel("System Overview");
+        title.setFont(new Font("Arial", Font.BOLD, 19));
+        title.setForeground(Theme.WHITE);
 
-        JPanel modulePanel = new JPanel(new GridBagLayout());
-        modulePanel.setBackground(BACKGROUND);
+        studentsStat = statValue();
+        lecturersStat = statValue();
+        coursesStat = statValue();
+        sectionsStat = statValue();
+        registrationsStat = statValue();
 
-        JPanel box = new RoundedPanel(20, Color.WHITE);
-        box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
-        box.setBorder(
-                BorderFactory.createEmptyBorder(35, 45, 35, 45)
-        );
+        JPanel rows = new JPanel(new GridLayout(5, 2, 8, 6));
+        rows.setOpaque(false);
+        addStat(rows, "Students", studentsStat);
+        addStat(rows, "Lecturers", lecturersStat);
+        addStat(rows, "Courses", coursesStat);
+        addStat(rows, "Sections", sectionsStat);
+        addStat(rows, "Registrations", registrationsStat);
 
-        JLabel titleLabel = new JLabel(title);
-        titleLabel.setFont(new Font("Arial", Font.BOLD, 27));
-        titleLabel.setForeground(TEXT);
-        titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        JLabel descriptionLabel = new JLabel(description);
-        descriptionLabel.setFont(new Font("Arial", Font.PLAIN, 15));
-        descriptionLabel.setForeground(Color.GRAY);
-        descriptionLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        JButton backButton = new JButton("Back to Dashboard");
-        backButton.setFont(new Font("Arial", Font.BOLD, 14));
-        backButton.setBackground(BLUE);
-        backButton.setForeground(Color.WHITE);
-        backButton.setFocusPainted(false);
-        backButton.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        backButton.addActionListener(e -> showDashboard());
-
-        box.add(titleLabel);
-        box.add(Box.createVerticalStrut(18));
-        box.add(descriptionLabel);
-        box.add(Box.createVerticalStrut(30));
-        box.add(backButton);
-
-        modulePanel.add(box);
-
-        contentPanel.add(modulePanel, BorderLayout.CENTER);
-
-        contentPanel.revalidate();
-        contentPanel.repaint();
+        card.add(title, BorderLayout.NORTH);
+        card.add(rows, BorderLayout.CENTER);
+        return card;
     }
 
-    // ================= RETURN TO DASHBOARD =================
+    private JLabel statValue() {
+        JLabel l = new JLabel("0", SwingConstants.RIGHT);
+        l.setFont(new Font("Arial", Font.BOLD, 16));
+        l.setForeground(Theme.WHITE);
+        return l;
+    }
 
-    private void showDashboard() {
+    private void addStat(JPanel rows, String name, JLabel value) {
+        JLabel l = new JLabel(name);
+        l.setFont(Theme.FONT);
+        l.setForeground(new Color(190, 205, 225));
+        rows.add(l);
+        rows.add(value);
+    }
 
-        dispose();
+    private void refreshStats() {
+        studentsStat.setText(String.valueOf(studentManager.getStudents().size()));
+        lecturersStat.setText(String.valueOf(lecturers.size()));
+        coursesStat.setText(String.valueOf(courseManager.getAllCourses().size()));
+        sectionsStat.setText(String.valueOf(sectionManager.getAllSections().size()));
 
-        AdminFrame frame = new AdminFrame(
-                auth,
-                studentManager,
-                userFileManager,
-                lecturers
-        );
+        int active = 0;
+        for (Registration r : registrationManager.getAllRegistrations()) {
+            if (r != null && r.getStatus() == RegistrationStatus.REGISTERED) {
+                active++;
+            }
+        }
+        registrationsStat.setText(String.valueOf(active));
+    }
 
+    // ===== Modules (each one shares the same managers) =====
+
+    private void openUsers() {
+        open("users", () -> new UserManagementFrame(auth, studentManager,
+                userFileManager, lecturers, sectionManager, registrationManager));
+    }
+
+    private void openCourses() {
+        open("courses", () -> new CourseFrame(courseManager, sectionManager));
+    }
+
+    private void openSections() {
+        open("sections", () -> new SectionFrame(sectionManager, courseManager,
+                lecturers, registrationManager));
+    }
+
+    private void openRegistrations() {
+        open("registrations", () -> new RegistrationFrame(registrationManager,
+                studentManager, sectionManager));
+    }
+
+    private void openReports() {
+        open("reports", () -> new ReportsFrame(courseManager, sectionManager,
+                registrationManager));
+    }
+
+    /** Opens the module window, or brings it to the front if it is already open. */
+    private void open(String key, Supplier<JFrame> factory) {
+
+        JFrame existing = openWindows.get(key);
+
+        if (existing != null && existing.isDisplayable()) {
+            existing.setState(Frame.NORMAL);
+            existing.toFront();
+            existing.requestFocus();
+            return;
+        }
+
+        JFrame frame = factory.get();
+        openWindows.put(key, frame);
         frame.setVisible(true);
     }
 
-    // ================= LOGOUT =================
+    // ===== Logout =====
 
     private void logout() {
 
-        int choice = JOptionPane.showConfirmDialog(
-                this,
-                "Are you sure you want to logout?",
-                "Logout",
-                JOptionPane.YES_NO_OPTION
-        );
-
-        if (choice == JOptionPane.YES_OPTION) {
-
-            auth.logout();
-            dispose();
-
-            LoginFrame loginFrame = new LoginFrame(
-                    auth,
-                    studentManager,
-                    userFileManager,
-                    lecturers
-            );
-
-            loginFrame.setVisible(true);
-        }
-    }
-
-    // ================= ROUNDED PANEL =================
-
-    private class RoundedPanel extends JPanel {
-
-        private int radius;
-        private Color backgroundColor;
-
-        public RoundedPanel(int radius, Color color) {
-            this.radius = radius;
-            this.backgroundColor = color;
-            setOpaque(false);
+        if (!Dialogs.confirm(this, "Logout", "Are you sure you want to logout?")) {
+            return;
         }
 
-        @Override
-        public void setBackground(Color color) {
-            super.setBackground(color);
-            backgroundColor = color;
+        for (JFrame frame : openWindows.values()) {
+            frame.dispose();
         }
+        openWindows.clear();
 
-        @Override
-        protected void paintComponent(Graphics g) {
+        auth.logout();
+        dispose();
 
-            Graphics2D g2 = (Graphics2D) g.create();
-
-            g2.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON
-            );
-
-            g2.setColor(backgroundColor);
-
-            g2.fillRoundRect(
-                    0, 0, getWidth(), getHeight(),
-                    radius, radius
-            );
-
-            g2.setColor(new Color(225, 230, 238));
-
-            g2.drawRoundRect(
-                    0, 0, getWidth() - 1, getHeight() - 1,
-                    radius, radius
-            );
-
-            g2.dispose();
-
-            super.paintComponent(g);
-        }
+        LoginFrame.showLogin(auth, studentManager, userFileManager, lecturers,
+                sectionManager, registrationManager, courseManager);
     }
 }

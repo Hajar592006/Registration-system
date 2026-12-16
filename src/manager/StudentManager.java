@@ -11,12 +11,13 @@ import java.util.ArrayList;
 
 
 public class StudentManager {
-    public static final String FILENAME = "student.txt";
+    public static final String FILENAME = "src/data/Students.txt";
     private List<Student> students;
 
     public StudentManager() {
 
         students = new ArrayList<>();
+        ReadToFile();
     }
 
     public boolean addStudent(Student student) {
@@ -24,6 +25,7 @@ public class StudentManager {
             return false;
         }
         students.add(student);
+        WriteToFile();
         return true;
     }
 
@@ -42,6 +44,7 @@ public class StudentManager {
         if (findStudentById(id) != null) {
             Student target = findStudentById(id);
             students.remove(target);
+            WriteToFile();
             return true;
         }
         return false;
@@ -54,6 +57,7 @@ public class StudentManager {
         for (int i = 0; i < students.size(); i++) {
             if (students.get(i).getUserId().equals(id)) {
                 students.set(i, updateStudent);
+                WriteToFile();
                 return true;
 
             }
@@ -80,17 +84,25 @@ public class StudentManager {
     }
 
     public void ReadToFile() {
-        try (BufferedReader read = new BufferedReader(new FileReader(FILENAME))) {
-            String line;
-            students.clear();
-            while ((line = read.readLine()) != null) {
-                String[] parts = line.split(",");
-                if (parts.length == 8) {
-                    students.add(new Student(parts[0], parts[1], parts[2], parts[3], parts[4], parts[5], Role.valueOf(parts[6]), parts[7]));
+        File file=new File(FILENAME);
+        if(file.exists()) {
+            try (BufferedReader read = new BufferedReader(new FileReader(FILENAME))) {
+                String line;
+                students.clear();
+                while ((line = read.readLine()) != null) {
+                    String[] parts = line.split("\\|");
+                    if (parts.length == 8) {
+                        if(findStudentById(parts[0])==null) {
+                            students.add(new Student(parts[0], parts[1], parts[2], parts[3], parts[4], parts[5], Role.valueOf(parts[6]), parts[7]));
+                        }
+                    }
                 }
+            } catch (Exception e) {
+                System.out.println("Error saving students: " + e.getMessage());
             }
-        } catch (Exception e) {
-            System.out.println("Error saving students: " + e.getMessage());
         }
     }
+
 }
+
+
